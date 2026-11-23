@@ -8,6 +8,9 @@ export const BLOCK_TYPES = Object.freeze([
   'button',
   'slider',
   'gallery',
+  'video',
+  'audio',
+  'category',
   'form',
 ]);
 
@@ -100,6 +103,16 @@ export function sanitizeBlocks(blocks) {
             url: String(item.url),
             alt: String(item.alt ?? '').slice(0, 300),
             caption: String(item.caption ?? '').slice(0, 300),
+            heading: String(item.heading ?? '').slice(0, 300),
+            text: String(item.text ?? '').slice(0, 2000),
+            buttonLabel: String(item.buttonLabel ?? '').slice(0, 120),
+            ...(next.type === 'slider'
+              ? {
+                  blocks: Array.isArray(item.blocks) && item.blocks.length
+                    ? visit(item.blocks, depth + 1)
+                    : [],
+                }
+              : {}),
           }));
       }
 

@@ -2,11 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { useDebouncedValue } from '../lib/hooks.js';
 import { formatBytes } from '../lib/format.js';
+import { useAuth } from '../auth/AuthContext.jsx';
 import { Badge, EmptyState, Field, Loading, Modal, Notice, PageHeader, Thumb } from './ui.jsx';
 
 const PAGE_SIZE = 24;
 
 export default function MediaLibrary() {
+  const { user, isAdmin } = useAuth();
+  const canUpload = isAdmin || user?.access?.can_upload_media === true;
+  const canDelete = isAdmin;
   const [items, setItems] = useState([]);
   const [meta, setMeta] = useState({ total: 0 });
   const [offset, setOffset] = useState(0);
@@ -58,6 +62,10 @@ export default function MediaLibrary() {
   }, [debouncedSearch, type, offset]);
 
   const uploadFiles = async (fileList) => {
+    if (!canUpload) {
+      setError('No tienes permiso para subir medios.');
+      return;
+    }
     const files = Array.from(fileList ?? []);
     if (files.length === 0) return;
     setUploading(true);
@@ -110,6 +118,10 @@ export default function MediaLibrary() {
   };
 
   const remove = async (media) => {
+    if (!canDelete) {
+      setError('No tienes permiso para eliminar este medio.');
+      return;
+    }
     if (!window.confirm(`¿Eliminar "${media.original_name}" del disco y la base de datos?`)) return;
     try {
       await api.del(`/media/${media.id}`);
@@ -127,8 +139,8 @@ export default function MediaLibrary() {
         title="Biblioteca de medios"
         description="Los archivos se guardan en disco local y se sirven como estáticos. Arrastra varios a la vez."
       >
-        <button type="button" className="btn btn--primary" onClick={() => inputRef.current?.click()}>
-          + Subir archivos
+        <button type="button" className="btn btn--primary" onClick={() => inputRef.current?.click()} disabled={!canUpload}>
+          {canUpload ? '+ Subir archivos' : 'Subida no permitida'}
         </button>
       </PageHeader>
 
@@ -137,6 +149,7 @@ export default function MediaLibrary() {
         type="file"
         multiple
         className="sr-only"
+        disabled={!canUpload}
         onChange={(event) => {
           uploadFiles(event.target.files);
           event.target.value = '';
@@ -151,6 +164,7 @@ export default function MediaLibrary() {
       <div
         className={`dropzone ${dragging ? 'is-dragging' : ''} ${uploading ? 'is-uploading' : ''}`}
         onDragOver={(event) => {
+          if (!canUpload) return;
           event.preventDefault();
           setDragging(true);
         }}
@@ -160,17 +174,23 @@ export default function MediaLibrary() {
         onDrop={(event) => {
           event.preventDefault();
           setDragging(false);
-          uploadFiles(event.dataTransfer.files);
+          if (canUpload) uploadFiles(event.dataTransfer.files);
         }}
-        onClick={() => !uploading && inputRef.current?.click()}
-        role="button"
-        tabIndex={0}
+        onClick={() => canUpload && !uploading && inputRef.current?.click()}
+        role={canUpload ? 'button' : undefined}
+        tabIndex={canUpload ? 0 : -1}
         onKeyDown={(event) => {
-          if (event.key === 'Enter' || event.key === ' ') inputRef.current?.click();
+          if (canUpload && (event.key === 'Enter' || event.key === ' ')) inputRef.current?.click();
         }}
       >
         <span className="dropzone__icon">⇪</span>
-        <strong>{uploading ? 'Subiendo archivos…' : 'Arrastra archivos aquí o haz clic para seleccionar'}</strong>
+        <strong>
+          {uploading
+            ? 'Subiendo archivos…'
+            : canUpload
+              ? 'Arrastra archivos aquí o haz clic para seleccionar'
+              : 'No tienes permiso para subir medios'}
+        </strong>
         <p>Imágenes, PDF, audio y vídeo. Los archivos se guardan con nombre único y miniatura automática.</p>
         {uploading && <span className="spinner" />}
       </div>
@@ -223,9 +243,11 @@ export default function MediaLibrary() {
                   <button type="button" title="Editar metadatos" onClick={() => openEdit(media)}>
                     ✎
                   </button>
-                  <button type="button" title="Eliminar" className="is-danger" onClick={() => remove(media)}>
-                    🗑
-                  </button>
+                  {canDelete && (
+                    <button type="button" title="Eliminar" className="is-danger" onClick={() => remove(media)}>
+                      🗑
+                    </button>
+                  )}
                 </div>
               </article>
             ))}

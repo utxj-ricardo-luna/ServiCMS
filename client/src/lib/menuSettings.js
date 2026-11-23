@@ -24,6 +24,7 @@ export const DEFAULT_MENU_STYLES = {
   submenuBackground: '',
   submenuTextColor: '',
   submenuHoverBackground: '',
+  submenuHoverTextColor: '',
   barRadius: 0,
   containerRadius: 10,
   itemRadius: 8,
@@ -32,6 +33,7 @@ export const DEFAULT_MENU_STYLES = {
 
 export const DEFAULT_MENU_SETTINGS = {
   align: 'left',
+  sidebarPosition: 'left',
   floating: true,
   logo: DEFAULT_MENU_LOGO,
   styles: DEFAULT_MENU_STYLES,
@@ -43,6 +45,7 @@ export function withMenuDefaults(settings) {
     ...DEFAULT_MENU_SETTINGS,
     ...source,
     align: MENU_ALIGNMENTS.includes(source.align) ? source.align : 'left',
+    sidebarPosition: source.sidebarPosition === 'right' ? 'right' : 'left',
     floating: source.floating !== false,
     logo: { ...DEFAULT_MENU_LOGO, ...(source.logo ?? {}) },
     styles: { ...DEFAULT_MENU_STYLES, ...(source.styles ?? {}) },
@@ -72,6 +75,7 @@ export function menuStyleVars(settings) {
     submenuBackground: '--menu-submenu-bg',
     submenuTextColor: '--menu-submenu-text',
     submenuHoverBackground: '--menu-submenu-hover-bg',
+    submenuHoverTextColor: '--menu-submenu-hover-text',
   };
 
   Object.entries(map).forEach(([key, variable]) => {

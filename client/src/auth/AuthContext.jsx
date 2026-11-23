@@ -31,6 +31,10 @@ export function AuthProvider({ children }) {
     return response.data.user;
   }, []);
 
+  const updateUser = useCallback((patch) => {
+    setUser((current) => (current ? { ...current, ...patch } : current));
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await api.post('/auth/logout');
@@ -44,10 +48,11 @@ export function AuthProvider({ children }) {
       user,
       loading,
       login,
+      updateUser,
       logout,
       isAdmin: user?.role === 'admin',
     }),
-    [user, loading, login, logout]
+    [user, loading, login, updateUser, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

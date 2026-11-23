@@ -3,7 +3,8 @@ import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { BLOCK_DEFS } from './blockRegistry.js';
-import { blockFrameStyle } from './blockStyle.js';
+import { blockFrameStyle, imageWidthStyle } from './blockStyle.js';
+import { slideContainerId } from './blockTree.js';
 
 function TextPreview({ props }) {
   const html = DOMPurify.sanitize(props.html || '', { USE_PROFILES: { html: true } });
@@ -20,34 +21,123 @@ function ImagePreview({ props }) {
   if (!props.url) return <div className="block-placeholder">Imagen sin seleccionar</div>;
   return (
     <figure className="block-image">
-      <img src={props.url} alt={props.alt || ''} draggable={false} />
+      <img src={props.url} alt={props.alt || ''} draggable={false} style={imageWidthStyle(props)} />
       {props.caption && <figcaption>{props.caption}</figcaption>}
     </figure>
   );
 }
 
-function SliderPreview({ props }) {
-  const first = props.items?.[0];
-  const content = first && (first.heading || first.text || first.caption || first.buttonLabel);
+function MediaPreview({ type, props }) {
+  const label = type === 'video' ? 'Vídeo' : 'Audio';
+  const source = type === 'video' && props.source === 'youtube'
+    ? props.youtubeUrl
+    : props.mediaName || props.url;
   return (
-    <div
-      className="preview-slider"
-      style={{
-        backgroundImage: first ? `url("${first.url}")` : undefined,
-        height: Math.min(320, Number(props.height) || 240),
-      }}
-    >
-      {!first && <span className="block-placeholder">Carrusel sin imágenes</span>}
-      {content && (
-        <div className={`preview-slider__content preview-slider__content--${first.align || 'center'}`}>
-          {first.heading && <strong>{first.heading}</strong>}
-          {(first.text || first.caption) && <span>{first.text || first.caption}</span>}
-          {first.buttonLabel && <span className="preview-slider__button">{first.buttonLabel}</span>}
+    <div className={`block-media-preview block-media-preview--${type}`}>
+      <span aria-hidden="true">{type === 'video' ? '▶' : '♫'}</span>
+      <strong>{source || `${label} sin seleccionar`}</strong>
+    </div>
+  );
+}
+
+function SliderPreview({
+  block,
+  selectedId,
+  onSelect,
+  onDuplicate,
+  onDelete,
+  containerDepth,
+}) {
+  const props = block.props ?? {};
+  const items = props.items ?? [];
+  return (
+    <div className="preview-slider-list">
+      {items.length === 0 ? (
+        <div className="preview-slider">
+          <span className="block-placeholder">Agrega una imagen para crear una diapositiva</span>
         </div>
+      ) : (
+        items.map((item, index) => (
+          <SlideContentZone
+            key={item.id || item.url}
+            sliderId={block.id}
+            item={item}
+            index={index}
+            props={props}
+            containerDepth={containerDepth}
+            selectedId={selectedId}
+            onSelect={onSelect}
+            onDuplicate={onDuplicate}
+            onDelete={onDelete}
+          />
+        ))
       )}
       <span className="preview-badge">
-        ◫ {props.items?.length || 0} imágenes · {(Number(props.interval) || 5000) / 1000}s
+        ◫ {items.length} imágenes · {(Number(props.interval) || 5000) / 1000}s
       </span>
+    </div>
+  );
+}
+
+function SlideContentZone({
+  sliderId,
+  item,
+  index,
+  props,
+  containerDepth,
+  selectedId,
+  onSelect,
+  onDuplicate,
+  onDelete,
+}) {
+  const containerId = slideContainerId(sliderId, item, index);
+  const blocks = item.blocks ?? [];
+  const align = props.overlayTextAlign || 'left';
+  const position = props.overlayTextPosition || 'bottom';
+  const { setNodeRef, isOver } = useDroppable({
+    id: `container:${containerId}`,
+    data: { type: 'container', containerId, depth: containerDepth + 1 },
+  });
+
+  return (
+    <div
+      className={`preview-slider ${isOver ? 'is-over' : ''}`}
+      ref={setNodeRef}
+      style={{
+        '--slider-overlay-color': props.overlayColor || '#000000',
+        '--slider-overlay-opacity': Math.min(100, Math.max(0, Number(props.overlayAlpha ?? 0))) / 100,
+      }}
+    >
+      <img className="preview-slider__background" src={item.url} alt="" draggable={false} />
+      <div
+        className={`block-slider__content block-slider__content--position-${position} block-slider__content--align-${align} block-slider__content--${props.overlayTextSize || 'md'} preview-slider__content`}
+      >
+        {item.heading && <strong>{item.heading}</strong>}
+        {(item.text || item.caption) && <span>{item.text || item.caption}</span>}
+        {item.buttonLabel && <span className="block-slider__content-button">{item.buttonLabel}</span>}
+        <SortableContext
+          items={blocks.map((block) => block.id)}
+          strategy={verticalListSortingStrategy}
+        >
+          <div className="preview-slider__blocks">
+            {blocks.map((block) => (
+              <SortableBlock
+                key={block.id}
+                block={block}
+                containerId={containerId}
+                containerDepth={containerDepth + 1}
+                selectedId={selectedId}
+                onSelect={onSelect}
+                onDuplicate={onDuplicate}
+                onDelete={onDelete}
+              />
+            ))}
+          </div>
+        </SortableContext>
+        {blocks.length === 0 && !item.heading && !item.text && !item.caption && !item.buttonLabel && (
+          <span className="preview-slider__empty">Arrastra texto, botones, columnas o imágenes aquí</span>
+        )}
+      </div>
     </div>
   );
 }
@@ -114,7 +204,30 @@ function GalleryPreview({ props }) {
   );
 }
 
-function BlockPreview({ block, selectedId, onSelect, onDuplicate, onDelete }) {
+function CategoryPreview({ props }) {
+  const columns = Math.min(6, Math.max(1, Number(props.columns) || 3));
+  return (
+    <div className="category-pages-preview">
+      {!props.categoryId && <span className="block-placeholder">Selecciona una categoría en las propiedades</span>}
+      <div
+        className={`category-pages__grid category-pages__grid--${['compact', 'medium', 'large'].includes(props.cardSize) ? props.cardSize : 'medium'}`}
+        style={{ '--category-columns': columns }}
+      >
+        {Array.from({ length: columns }, (_, index) => (
+          <div className="category-pages__card category-pages__card--preview" key={index}>
+            {props.showImage !== false && <div className="category-pages__image category-pages__image--placeholder" />}
+            <div className="category-pages__body">
+              <strong>Tarjeta de página</strong>
+              {props.showExcerpt !== false && <span>La descripción de cada página aparecerá aquí.</span>}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function BlockPreview({ block, selectedId, onSelect, onDuplicate, onDelete, containerDepth = 0 }) {
   const props = block.props ?? {};
 
   switch (block.type) {
@@ -122,16 +235,36 @@ function BlockPreview({ block, selectedId, onSelect, onDuplicate, onDelete }) {
       return <TextPreview props={props} />;
     case 'image':
       return <ImagePreview props={props} />;
+    case 'video':
+      return <MediaPreview type="video" props={props} />;
+    case 'audio':
+      return <MediaPreview type="audio" props={props} />;
     case 'button':
       return (
         <div className={`block-button block-button--${props.align || 'left'}`}>
-          <span className={`btn btn--${props.variant || 'primary'}`}>{props.label || 'Botón'}</span>
+          <span
+            className={`btn btn--${props.variant || 'primary'}`}
+            style={{ backgroundColor: props.backgroundColor || undefined, color: props.textColor || undefined }}
+          >
+            {props.label || 'Botón'}
+          </span>
         </div>
       );
     case 'slider':
-      return <SliderPreview props={props} />;
+      return (
+        <SliderPreview
+          block={block}
+          containerDepth={containerDepth}
+          selectedId={selectedId}
+          onSelect={onSelect}
+          onDuplicate={onDuplicate}
+          onDelete={onDelete}
+        />
+      );
     case 'gallery':
       return <GalleryPreview props={props} />;
+    case 'category':
+      return <CategoryPreview props={props} />;
     case 'table':
       return <TablePreview props={props} />;
     case 'form':
@@ -152,6 +285,7 @@ function BlockPreview({ block, selectedId, onSelect, onDuplicate, onDelete }) {
               key={column.id}
               column={column}
               selectedId={selectedId}
+              containerDepth={containerDepth}
               onSelect={onSelect}
               onDuplicate={onDuplicate}
               onDelete={onDelete}
@@ -164,10 +298,10 @@ function BlockPreview({ block, selectedId, onSelect, onDuplicate, onDelete }) {
   }
 }
 
-function ColumnZone({ column, selectedId, onSelect, onDuplicate, onDelete }) {
+function ColumnZone({ column, selectedId, onSelect, onDuplicate, onDelete, containerDepth = 0 }) {
   const { setNodeRef, isOver } = useDroppable({
     id: `container:${column.id}`,
-    data: { type: 'container', containerId: column.id },
+    data: { type: 'container', containerId: column.id, depth: containerDepth + 1 },
   });
 
   return (
@@ -182,6 +316,7 @@ function ColumnZone({ column, selectedId, onSelect, onDuplicate, onDelete }) {
             key={block.id}
             block={block}
             containerId={column.id}
+            containerDepth={containerDepth + 1}
             selectedId={selectedId}
             onSelect={onSelect}
             onDuplicate={onDuplicate}
@@ -196,7 +331,15 @@ function ColumnZone({ column, selectedId, onSelect, onDuplicate, onDelete }) {
   );
 }
 
-function SortableBlock({ block, containerId, selectedId, onSelect, onDuplicate, onDelete }) {
+function SortableBlock({
+  block,
+  containerId,
+  containerDepth = 0,
+  selectedId,
+  onSelect,
+  onDuplicate,
+  onDelete,
+}) {
   const {
     attributes,
     listeners,
@@ -254,13 +397,14 @@ function SortableBlock({ block, containerId, selectedId, onSelect, onDuplicate, 
           </button>
         </div>
       </div>
-      <div className="block-node__preview">
+      <div className="block-node__preview" style={blockFrameStyle(block.style)}>
         <BlockPreview
           block={block}
           selectedId={selectedId}
           onSelect={onSelect}
           onDuplicate={onDuplicate}
           onDelete={onDelete}
+          containerDepth={containerDepth}
         />
       </div>
     </div>
@@ -270,7 +414,7 @@ function SortableBlock({ block, containerId, selectedId, onSelect, onDuplicate, 
 export default function Canvas({ blocks, selectedId, onSelect, onDuplicate, onDelete }) {
   const { setNodeRef, isOver } = useDroppable({
     id: 'container:root',
-    data: { type: 'container', containerId: 'root' },
+    data: { type: 'container', containerId: 'root', depth: 0 },
   });
 
   return (
@@ -287,6 +431,7 @@ export default function Canvas({ blocks, selectedId, onSelect, onDuplicate, onDe
             key={block.id}
             block={block}
             containerId="root"
+            containerDepth={0}
             selectedId={selectedId}
             onSelect={onSelect}
             onDuplicate={onDuplicate}

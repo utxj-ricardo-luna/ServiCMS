@@ -30,6 +30,14 @@ const loginSchema = z.object({
   password: z.string().min(1, 'La contraseña es obligatoria').max(200),
 });
 
+const profileSchema = z.object({
+  name: z.string().trim().min(1, 'El nombre es obligatorio').max(160),
+  email: z.string().trim().email('Email inválido').max(200),
+  phone: z.string().max(80).optional(),
+  address: z.string().max(500).optional(),
+  avatar_media_id: z.string().uuid().nullable().optional(),
+});
+
 const passwordSchema = z.object({
   currentPassword: z.string().min(1).max(200),
   newPassword: z.string().min(8, 'Mínimo 8 caracteres').max(200),
@@ -40,6 +48,14 @@ const publicUser = (user) => ({
   name: user.name,
   email: user.email,
   role: user.role,
+  phone: user.phone ?? '',
+  address: user.address ?? '',
+  avatar_media_id: user.avatar_media_id ?? null,
+  avatar_url: user.avatar_url ?? null,
+  access: {
+    can_edit_landing: user.can_edit_landing ?? false,
+    can_upload_media: user.can_upload_media ?? true,
+  },
 });
 
 router.post(
@@ -62,8 +78,19 @@ router.post(
     const token = signToken(user);
     setAuthCookie(res, token);
     await query('UPDATE users SET last_login_at = now() WHERE id = $1', [user.id]);
+    const profileResult = await query(
+      `SELECT u.id, u.name, u.email, u.role, u.phone, u.address, u.avatar_media_id,
+              m.public_url AS avatar_url,
+              COALESCE(ua.can_edit_landing, false) AS can_edit_landing,
+              COALESCE(ua.can_upload_media, true) AS can_upload_media
+         FROM users u
+         LEFT JOIN media m ON m.id = u.avatar_media_id
+         LEFT JOIN user_access ua ON ua.user_id = u.id
+        WHERE u.id = $1`,
+      [user.id]
+    );
 
-    res.json({ data: { user: publicUser(user), token } });
+    res.json({ data: { user: publicUser(profileResult.rows[0]), token } });
   })
 );
 
@@ -77,6 +104,59 @@ router.get(
   authenticate,
   asyncHandler(async (req, res) => {
     res.json({ data: { user: publicUser(req.user) } });
+  })
+);
+
+router.patch(
+  '/profile',
+  authenticate,
+  asyncHandler(async (req, res) => {
+    const payload = parseSchema(profileSchema, req.body);
+    const emailConflict = await query(
+      'SELECT 1 FROM users WHERE lower(email) = lower($1) AND id <> $2 LIMIT 1',
+      [payload.email, req.user.id]
+    );
+    if (emailConflict.rowCount > 0) throw new ApiError(409, 'Ese email ya está en uso');
+
+    if (payload.avatar_media_id) {
+      const media = await query(
+        "SELECT 1 FROM media WHERE id = $1 AND mime_type LIKE 'image/%' LIMIT 1",
+        [payload.avatar_media_id]
+      );
+      if (media.rowCount === 0) throw new ApiError(400, 'La imagen de perfil no existe');
+    }
+
+    try {
+      await query(
+        `UPDATE users
+            SET name = $1, email = $2, phone = $3, address = $4, avatar_media_id = $5
+          WHERE id = $6`,
+        [
+          payload.name,
+          payload.email,
+          payload.phone ?? '',
+          payload.address ?? '',
+          payload.avatar_media_id ?? null,
+          req.user.id,
+        ]
+      );
+    } catch (error) {
+      if (error.code === '23505') throw new ApiError(409, 'Ese email ya está en uso');
+      throw error;
+    }
+
+    const { rows } = await query(
+      `SELECT u.id, u.name, u.email, u.role, u.phone, u.address, u.avatar_media_id,
+              m.public_url AS avatar_url,
+              COALESCE(ua.can_edit_landing, false) AS can_edit_landing,
+              COALESCE(ua.can_upload_media, true) AS can_upload_media
+         FROM users u
+         LEFT JOIN media m ON m.id = u.avatar_media_id
+         LEFT JOIN user_access ua ON ua.user_id = u.id
+        WHERE u.id = $1`,
+      [req.user.id]
+    );
+    res.json({ data: { user: publicUser(rows[0]) } });
   })
 );
 

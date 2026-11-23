@@ -19,7 +19,7 @@ const LOCATIONS = [
 
 const LOCATION_LABELS = { header: 'Cabecera', sidebar: 'Lateral', footer: 'Pie' };
 
-const MAX_MENU_DEPTH = 2; // Enlace → subenlace → subenlace
+const MAX_MENU_DEPTH = 8;
 
 const ICON_SUGGESTIONS = [
   '🏠',
@@ -49,6 +49,8 @@ const COLOR_FIELDS = [
   ['hoverTextColor', 'Texto al pasar el ratón (hover)', '#4338ca'],
   ['submenuBackground', 'Fondo del submenú', '#ffffff'],
   ['submenuTextColor', 'Texto del submenú', '#4b5563'],
+  ['submenuHoverBackground', 'Fondo hover del submenú', '#f9fafb'],
+  ['submenuHoverTextColor', 'Texto hover del submenú', '#4338ca'],
 ];
 
 function blankItem(pages, type = 'page') {
@@ -72,7 +74,7 @@ function prepareMenu(menu) {
   };
 }
 
-function ItemEditor({ item, index, depth, pages, onChange, onRemove, onMove, isFirst, isLast }) {
+function ItemEditor({ item, index, depth, pages, onChange, onRemove, onMove, isFirst, isLast, canDelete }) {
   const children = item.children ?? [];
   const patch = (values) => onChange({ ...item, ...values });
 
@@ -137,9 +139,11 @@ function ItemEditor({ item, index, depth, pages, onChange, onRemove, onMove, isF
           <button type="button" className="icon-btn" onClick={() => onMove(index, 1)} disabled={isLast} title="Bajar">
             ↓
           </button>
-          <button type="button" className="icon-btn icon-btn--danger" onClick={() => onRemove(index)} title="Eliminar">
-            ✕
-          </button>
+          {canDelete && (
+            <button type="button" className="icon-btn icon-btn--danger" onClick={() => onRemove(index)} title="Eliminar">
+              ✕
+            </button>
+          )}
         </div>
       </div>
 
@@ -200,6 +204,7 @@ function ItemEditor({ item, index, depth, pages, onChange, onRemove, onMove, isF
                   pages={pages}
                   isFirst={childIndex === 0}
                   isLast={childIndex === children.length - 1}
+                  canDelete={canDelete}
                   onChange={(next) => updateChild(childIndex, next)}
                   onRemove={removeChild}
                   onMove={moveChild}
@@ -256,7 +261,7 @@ const PREVIEW_FALLBACK_ITEMS = [
   { id: 'preview-3', label: 'Contacto', icon: '✉️' },
 ];
 
-function MenuDesignSettings({ settings, items = [], onChange }) {
+function MenuDesignSettings({ settings, items = [], location, onChange }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const logo = { ...DEFAULT_MENU_LOGO, ...(settings.logo ?? {}) };
   const styles = { ...DEFAULT_MENU_STYLES, ...(settings.styles ?? {}) };
@@ -318,6 +323,18 @@ function MenuDesignSettings({ settings, items = [], onChange }) {
               <option value="right">Derecha</option>
             </select>
           </Field>
+          {location === 'sidebar' && (
+            <Field label="Ubicación de la barra lateral">
+              <select
+                className="input"
+                value={settings.sidebarPosition ?? 'left'}
+                onChange={(event) => patch({ sidebarPosition: event.target.value })}
+              >
+                <option value="left">Izquierda</option>
+                <option value="right">Derecha</option>
+              </select>
+            </Field>
+          )}
         </div>
 
         <h4 className="inspector__section-title">Logotipo de la barra</h4>
@@ -652,6 +669,7 @@ export default function MenusAdmin() {
               <MenuDesignSettings
                 settings={draft.settings ?? withMenuDefaults()}
                 items={draft.items ?? []}
+                location={draft.location}
                 onChange={(next) => change({ settings: next })}
               />
 
@@ -685,6 +703,7 @@ export default function MenusAdmin() {
                       pages={publishedPages}
                       isFirst={index === 0}
                       isLast={index === draft.items.length - 1}
+                      canDelete={isAdmin}
                       onChange={(next) => updateItem(index, next)}
                       onRemove={removeItem}
                       onMove={moveItem}

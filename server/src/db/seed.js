@@ -19,6 +19,11 @@ function buttonBlock(label, href) {
 }
 
 async function main() {
+  const adminPasswordBytes = Buffer.byteLength(config.seed.adminPassword, 'utf8');
+  if (adminPasswordBytes < 16 || adminPasswordBytes > 72) {
+    throw new Error('[seed] Define ADMIN_PASSWORD con entre 16 y 72 bytes antes de ejecutar el seed');
+  }
+
   await withTransaction(async (client) => {
     /* ── Administrador ─────────────────────────────────────────────────── */
     const existingAdmin = await client.query('SELECT id FROM users WHERE lower(email) = lower($1)', [
@@ -33,9 +38,6 @@ async function main() {
         [config.seed.adminName, config.seed.adminEmail.toLowerCase(), passwordHash]
       );
       console.log(`[seed] Administrador creado: ${config.seed.adminEmail}`);
-      if (config.seed.adminPassword === 'Admin123!') {
-        console.warn('[seed] ⚠ Cambia ADMIN_PASSWORD y la contraseña del admin en producción');
-      }
     } else {
       console.log('[seed] El administrador ya existe; no se modifica su contraseña');
     }

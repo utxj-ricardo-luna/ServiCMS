@@ -1,16 +1,15 @@
+import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { SiteProvider, useSite } from './SiteContext.jsx';
 import { isInternalHref, safeHref } from '../lib/format.js';
 import { menuStyleVars, withMenuDefaults } from '../lib/menuSettings.js';
+import { themeStyleVars, withThemeDefaults } from '../lib/siteTheme.js';
+import MenuIcon from '../components/MenuIcon.jsx';
 
-function MenuLink({ item, className = '' }) {
+function MenuLink({ item, className = '', onNavigate }) {
   const content = (
     <>
-      {item.icon ? (
-        <span className="nav-link__icon" aria-hidden="true">
-          {item.icon}
-        </span>
-      ) : null}
+      {item.icon ? <MenuIcon name={item.icon} /> : null}
       <span className="nav-link__label">{item.label}</span>
     </>
   );
@@ -21,6 +20,7 @@ function MenuLink({ item, className = '' }) {
         to={item.href}
         end={item.href === '/'}
         className={({ isActive }) => `${className}${isActive ? ' is-active' : ''}`}
+        onClick={onNavigate}
       >
         {content}
       </NavLink>
@@ -32,26 +32,58 @@ function MenuLink({ item, className = '' }) {
       className={className}
       target={item.target === '_blank' ? '_blank' : undefined}
       rel={item.target === '_blank' ? 'noopener noreferrer' : undefined}
+      onClick={onNavigate}
     >
       {content}
     </a>
   );
 }
 
-function MenuItems({ items = [], vertical = false, depth = 0 }) {
+function MenuItems({ items = [], vertical = false, depth = 0, expanded = false, onNavigate }) {
+  const [expandedItems, setExpandedItems] = useState({});
   const listClass =
-    depth === 0 ? `nav-list ${vertical ? 'nav-list--vertical' : ''}` : 'nav-submenu';
+    depth === 0
+      ? `nav-list ${vertical ? 'nav-list--vertical' : ''}`
+      : `nav-submenu ${expanded ? 'is-open' : ''}`;
 
   return (
     <ul className={listClass}>
-      {items.map((item) => (
-        <li key={item.id} className={item.children?.length ? 'nav-list__item has-children' : 'nav-list__item'}>
-          <MenuLink item={item} />
-          {item.children?.length > 0 && (
-            <MenuItems items={item.children} vertical={vertical} depth={depth + 1} />
-          )}
-        </li>
-      ))}
+      {items.map((item) => {
+        const hasChildren = item.children?.length > 0;
+        const isExpanded = Boolean(expandedItems[item.id]);
+        return (
+          <li
+            key={item.id}
+            className={`nav-list__item ${hasChildren ? 'has-children' : ''} ${
+              isExpanded ? 'is-expanded' : ''
+            }`}
+          >
+            <MenuLink item={item} onNavigate={onNavigate} />
+            {hasChildren && (
+              <>
+                <button
+                  type="button"
+                  className="nav-submenu-toggle"
+                  aria-label={`${isExpanded ? 'Cerrar' : 'Abrir'} submenú de ${item.label}`}
+                  aria-expanded={isExpanded}
+                  onClick={() =>
+                    setExpandedItems((current) => ({ ...current, [item.id]: !current[item.id] }))
+                  }
+                >
+                  <span className="material-symbols-outlined" aria-hidden="true">expand_more</span>
+                </button>
+                <MenuItems
+                  items={item.children}
+                  vertical={vertical}
+                  depth={depth + 1}
+                  expanded={isExpanded}
+                  onNavigate={onNavigate}
+                />
+              </>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -87,27 +119,44 @@ function BrandLink({ site, settings }) {
 
 function PublicShell() {
   const { site, menus, loading } = useSite();
+  const [headerOpen, setHeaderOpen] = useState(false);
   const sidebar = menus.sidebar;
   const hasSidebar = Boolean(sidebar?.items?.length);
 
   const headerSettings = withMenuDefaults(menus.header?.settings);
   const sidebarSettings = withMenuDefaults(menus.sidebar?.settings);
   const footerSettings = withMenuDefaults(menus.footer?.settings);
+  const theme = withThemeDefaults(site.theme);
+  const sidebarPosition = sidebarSettings.sidebarPosition === 'right' ? 'public-body--sidebar-right' : '';
 
   return (
-    <div className="public-app">
+    <div className="public-app" data-theme={theme.mode} style={themeStyleVars(theme)}>
       <header className="public-header" style={menuStyleVars(menus.header?.settings)}>
         <div className={`public-header__inner public-header__inner--logo-${headerSettings.logo.align}`}>
           <BrandLink site={site} settings={headerSettings} />
+
+          <button
+            type="button"
+            className="public-header__toggle"
+            aria-label={headerOpen ? 'Cerrar menú' : 'Abrir menú'}
+            aria-expanded={headerOpen}
+            aria-controls="public-header-nav"
+            onClick={() => setHeaderOpen((open) => !open)}
+          >
+            <span aria-hidden="true">{headerOpen ? '×' : '☰'}</span>
+          </button>
 
           {loading ? (
             <span className="public-header__loading">Cargando…</span>
           ) : (
             <nav
-              className={`public-nav nav-align--${headerSettings.align}`}
+              id="public-header-nav"
+              className={`public-nav public-nav--header nav-align--${headerSettings.align} ${
+                headerOpen ? 'is-open' : ''
+              }`}
               aria-label="Navegación principal"
             >
-              <MenuItems items={menus.header?.items ?? []} />
+              <MenuItems items={menus.header?.items ?? []} onNavigate={() => setHeaderOpen(false)} />
             </nav>
           )}
 
@@ -119,7 +168,7 @@ function PublicShell() {
         </div>
       </header>
 
-      <div className={`public-body ${hasSidebar ? 'public-body--sidebar' : ''}`}>
+      <div className={`public-body ${hasSidebar ? `public-body--sidebar ${sidebarPosition}` : ''}`}>
         {hasSidebar && (
           <aside className="public-sidebar" style={menuStyleVars(sidebar.settings)}>
             <div className="public-sidebar__container">

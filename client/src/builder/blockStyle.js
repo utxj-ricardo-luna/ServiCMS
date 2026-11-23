@@ -4,12 +4,16 @@ export function normalizeBlockStyle(style = {}) {
   const radius = Number(source.radius);
   const padding = Number(source.padding);
   return {
-    radius: Number.isFinite(radius) ? Math.min(120, Math.max(0, Math.round(radius))) : 0,
+    radius:
+      source.radius === '' || source.radius === null || source.radius === undefined || !Number.isFinite(radius)
+        ? null
+        : Math.min(120, Math.max(0, Math.round(radius))),
     padding:
       source.padding === '' || source.padding === null || source.padding === undefined || !Number.isFinite(padding)
         ? null
         : Math.min(160, Math.max(0, Math.round(padding))),
     background: String(source.background ?? '').trim(),
+    backgroundImageUrl: String(source.backgroundImageUrl ?? '').trim(),
   };
 }
 
@@ -17,11 +21,29 @@ export function normalizeBlockStyle(style = {}) {
 export function blockFrameStyle(style = {}) {
   const normalized = normalizeBlockStyle(style);
   const frame = {};
-  if (normalized.radius > 0) {
+  if (normalized.radius !== null) {
     frame.borderRadius = `${normalized.radius}px`;
     frame.overflow = 'hidden';
+    frame['--block-radius'] = `${normalized.radius}px`;
   }
-  if (normalized.background) frame.background = normalized.background;
+  if (normalized.background) frame.backgroundColor = normalized.background;
+  if (normalized.backgroundImageUrl) {
+    frame.backgroundImage = `url("${normalized.backgroundImageUrl}")`;
+    frame.backgroundSize = 'cover';
+    frame.backgroundPosition = 'center';
+    frame.backgroundRepeat = 'no-repeat';
+  }
   if (normalized.padding !== null) frame.padding = `${normalized.padding}px`;
   return Object.keys(frame).length > 0 ? frame : undefined;
+}
+
+export function imageWidthStyle(props = {}) {
+  const maxWidth = '100%';
+  if (props.widthMode === 'container') return { width: '100%', maxWidth };
+  if (props.widthMode === 'percent') {
+    const parsedWidth = Number(props.widthPercent);
+    const width = Number.isFinite(parsedWidth) ? Math.min(100, Math.max(10, Math.round(parsedWidth))) : 100;
+    return { width: `${width}%`, maxWidth };
+  }
+  return { width: 'auto', maxWidth };
 }

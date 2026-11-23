@@ -18,45 +18,31 @@ import Inspector from './Inspector.jsx';
 import Palette from './Palette.jsx';
 import MediaPicker from '../components/MediaPicker.jsx';
 
-/** Devuelve el contenedor (columna o raíz) que está realmente bajo el puntero. */
-function containerUnderPointer(pointer) {
-  if (!pointer || typeof document === 'undefined') return null;
-  const element = document.elementFromPoint(pointer.x, pointer.y);
-  const holder = element?.closest?.('[data-drop-container]');
-  return holder?.getAttribute('data-drop-container') || null;
-}
-
-/** Prioriza la columna/contenedor bajo el puntero, luego sus bloques y por último la cercanía. */
+/** Prioriza el contenedor más específico alcanzado por el puntero y sus bloques. */
 function collisionDetection(args) {
   const pointerCollisions = pointerWithin(args);
 
   if (pointerCollisions.length > 0) {
-    const targetContainerId = containerUnderPointer(args.pointerCoordinates);
-
-    if (targetContainerId) {
-      const containerCollisionId = `container:${targetContainerId}`;
-      const containerCollision = pointerCollisions.find(
-        (collision) => String(collision.id) === containerCollisionId
-      );
-      const blocksInContainer = pointerCollisions.filter((collision) => {
-        if (String(collision.id).startsWith('container:')) return false;
-        const data = args.droppableContainers?.get?.(collision.id)?.data?.current;
-        return (data?.containerId || 'root') === targetContainerId;
-      });
-
-      // Un bloque bajo el puntero permite insertar en su posición exacta.
-      if (blocksInContainer.length > 0) return [blocksInContainer[0]];
-      // Espacio vacío de la columna/contenedor.
-      if (containerCollision) return [containerCollision];
-    }
-
-    const blockCollision = pointerCollisions.find(
-      (collision) => !String(collision.id).startsWith('container:')
+    const getData = (collision) =>
+      args.droppableContainers?.get?.(collision.id)?.data?.current;
+    const containerCollisions = pointerCollisions.filter(
+      (collision) => getData(collision)?.type === 'container'
     );
-    if (blockCollision) return [blockCollision];
+    const targetContainer = containerCollisions.reduce((deepest, collision) => {
+      const current = getData(collision);
+      if (!deepest || (current.depth ?? 0) > (getData(deepest).depth ?? 0)) return collision;
+      return deepest;
+    }, null);
+    const targetContainerId = targetContainer ? getData(targetContainer).containerId : 'root';
+    const blockCollision = pointerCollisions.find((collision) => {
+      const data = getData(collision);
+      return data?.type === 'block' && (data.containerId || 'root') === targetContainerId;
+    });
 
-    // Si hay varios contenedores bajo el puntero, el último suele ser el más interno.
-    return [pointerCollisions[pointerCollisions.length - 1]];
+    if (blockCollision) return [blockCollision];
+    if (targetContainer) return [targetContainer];
+
+    return [pointerCollisions[0]];
   }
 
   const rectCollisions = rectIntersection(args);
@@ -93,8 +79,11 @@ export default function BlockEditor({ value, onChange, pagePanel = null }) {
 
   const deleteBlock = (id) => {
     const found = findBlock(value, id);
-    const hasChildren = found?.block.type === 'columns' &&
+    const hasColumnChildren = found?.block.type === 'columns' &&
       (found.block.props?.columns ?? []).some((column) => (column.blocks ?? []).length > 0);
+    const hasSlideChildren = found?.block.type === 'slider' &&
+      (found.block.props?.items ?? []).some((item) => (item.blocks ?? []).length > 0);
+    const hasChildren = hasColumnChildren || hasSlideChildren;
     if (hasChildren && !window.confirm('Este bloque contiene otros bloques. ¿Eliminar todo el contenido?')) {
       return;
     }
@@ -143,7 +132,11 @@ export default function BlockEditor({ value, onChange, pagePanel = null }) {
 
     if (activeData?.type === 'palette') {
       // Las columnas solo pueden anidarse en la raíz para mantener el diseño legible.
-      if (activeData.blockType === 'columns' && containerId !== 'root') return;
+      if (
+        activeData.blockType === 'columns' &&
+        containerId !== 'root' &&
+        !containerId.startsWith('slide:')
+      ) return;
       const block = createBlock(activeData.blockType);
       onChange(insertBlock(value, containerId, index, block));
       setSelectedId(block.id);
@@ -154,7 +147,11 @@ export default function BlockEditor({ value, onChange, pagePanel = null }) {
       if (active.id === over.id) return;
       const found = findBlock(value, active.id);
       if (!found) return;
-      if (containerId !== 'root' && found.block.type === 'columns') return;
+      if (
+        containerId !== 'root' &&
+        !containerId.startsWith('slide:') &&
+        found.block.type === 'columns'
+      ) return;
       onChange(moveBlock(value, active.id, containerId, index));
       setSelectedId(active.id);
     }
@@ -184,7 +181,13 @@ export default function BlockEditor({ value, onChange, pagePanel = null }) {
               onChange={updateSelected}
               onDelete={deleteBlock}
               onDuplicate={duplicate}
-              onPickMedia={(callback) => setPicker({ callback })}
+              onPickMedia={(callback, type = 'image') =>
+                setPicker({
+                  callback,
+                  type,
+                  title: type === 'video' ? 'Seleccionar vídeo' : type === 'audio' ? 'Seleccionar audio' : 'Seleccionar imagen',
+                })
+              }
               onClose={() => setSelectedId(null)}
             />
           ) : (
@@ -205,7 +208,8 @@ export default function BlockEditor({ value, onChange, pagePanel = null }) {
 
       <MediaPicker
         open={Boolean(picker)}
-        title="Seleccionar imagen"
+        title={picker?.title}
+        type={picker?.type}
         onClose={() => setPicker(null)}
         onSelect={(media) => picker?.callback?.(media)}
       />

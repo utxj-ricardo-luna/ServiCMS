@@ -122,7 +122,7 @@ export const config = Object.freeze({
   seed: Object.freeze({
     adminName: str('ADMIN_NAME', 'Administrador'),
     adminEmail: str('ADMIN_EMAIL', 'admin@example.com'),
-    adminPassword: str('ADMIN_PASSWORD', 'Admin123!'),
+    adminPassword: str('ADMIN_PASSWORD'),
     siteName: str('SITE_NAME', 'Mi CMS'),
     siteTagline: str('SITE_TAGLINE', ''),
   }),

@@ -56,7 +56,15 @@ export const authenticate = asyncHandler(async (req, res, next) => {
   }
 
   const { rows } = await query(
-    'SELECT id, name, email, role, is_active, created_at FROM users WHERE id = $1 LIMIT 1',
+    `SELECT u.id, u.name, u.email, u.role, u.is_active, u.created_at,
+            u.phone, u.address, u.avatar_media_id, m.public_url AS avatar_url,
+            COALESCE(ua.can_edit_landing, false) AS can_edit_landing,
+            COALESCE(ua.can_upload_media, true) AS can_upload_media
+       FROM users u
+       LEFT JOIN media m ON m.id = u.avatar_media_id
+       LEFT JOIN user_access ua ON ua.user_id = u.id
+      WHERE u.id = $1
+      LIMIT 1`,
     [payload.sub]
   );
   const user = rows[0];
@@ -72,6 +80,20 @@ export function requireRole(...roles) {
     if (!roles.includes(req.user.role)) return next(new ApiError(403, 'Permisos insuficientes'));
     return next();
   };
+}
+
+export function requireLandingEdit(req, res, next) {
+  if (req.user?.role === 'admin' || req.user?.can_edit_landing) return next();
+  return next(new ApiError(403, 'No tienes permiso para editar la landing page'));
+}
+
+export function requireMediaUpload(req, res, next) {
+  if (req.user?.role === 'admin' || req.user?.can_upload_media) return next();
+  return next(new ApiError(403, 'No tienes permiso para subir medios'));
+}
+
+export function canDeleteMedia(user) {
+  return user.role === 'admin';
 }
 
 /* ── RBAC granular ───────────────────────────────────────────────────────── */

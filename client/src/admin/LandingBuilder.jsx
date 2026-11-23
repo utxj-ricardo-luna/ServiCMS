@@ -13,6 +13,7 @@ import {
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { api } from '../lib/api.js';
+import { useAuth } from '../auth/AuthContext.jsx';
 import { createBlock } from '../builder/blockTree.js';
 import BlockEditor from '../builder/BlockEditor.jsx';
 import BackgroundSettings from '../builder/BackgroundSettings.jsx';
@@ -313,6 +314,7 @@ function LandingSectionCard({
 }
 
 export default function LandingBuilder() {
+  const { user, isAdmin } = useAuth();
   const [layout, setLayout] = useState(null);
   const [sections, setSections] = useState([]);
   const [settings, setSettings] = useState({});
@@ -555,6 +557,9 @@ export default function LandingBuilder() {
     return item ?? null;
   }, [blocksTarget, sections]);
 
+  if (!isAdmin && !user?.access?.can_edit_landing) {
+    return <Notice tone="error">No tienes permiso para editar la landing page.</Notice>;
+  }
   if (loading) return <Loading label="Cargando constructor de landing…" />;
 
   return (

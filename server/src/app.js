@@ -28,6 +28,7 @@ export function createApp() {
           fontSrc: ["'self'", 'data:'],
           styleSrc: ["'self'", "'unsafe-inline'"],
           scriptSrc: ["'self'"],
+          frameSrc: ["'self'", 'https://www.youtube-nocookie.com'],
           connectSrc: ["'self'", ...config.corsOrigins],
           upgradeInsecureRequests: config.isProd ? [] : null,
         },

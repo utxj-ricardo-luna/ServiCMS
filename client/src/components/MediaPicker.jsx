@@ -8,7 +8,13 @@ import { EmptyState, Loading, Modal, Thumb } from '../admin/ui.jsx';
  * Selector de la biblioteca de medios.
  * Uso: <MediaPicker open={open} onClose={...} onSelect={(media) => ...} />
  */
-export default function MediaPicker({ open, onClose, onSelect, title = 'Seleccionar imagen' }) {
+export default function MediaPicker({
+  open,
+  onClose,
+  onSelect,
+  title = 'Seleccionar imagen',
+  type = 'image',
+}) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -21,7 +27,7 @@ export default function MediaPicker({ open, onClose, onSelect, title = 'Seleccio
     setLoading(true);
     setError('');
 
-    const query = new URLSearchParams({ limit: '60', type: 'image' });
+    const query = new URLSearchParams({ limit: '60', type });
     if (debouncedSearch.trim()) query.set('search', debouncedSearch.trim());
 
     api
@@ -33,7 +39,7 @@ export default function MediaPicker({ open, onClose, onSelect, title = 'Seleccio
       .finally(() => setLoading(false));
 
     return () => controller.abort();
-  }, [open, debouncedSearch]);
+  }, [open, debouncedSearch, type]);
 
   const choose = (media) => {
     onSelect?.(media);
@@ -58,8 +64,8 @@ export default function MediaPicker({ open, onClose, onSelect, title = 'Seleccio
         <Loading label="Cargando biblioteca…" />
       ) : items.length === 0 ? (
         <EmptyState
-          icon="🖼️"
-          title="No hay imágenes"
+          icon={type === 'video' ? '▶' : type === 'audio' ? '♫' : '🖼️'}
+          title={`No hay ${type === 'video' ? 'vídeos' : type === 'audio' ? 'audios' : 'imágenes'}`}
           description="Sube archivos desde Biblioteca de medios y vuelve a intentarlo."
         />
       ) : (

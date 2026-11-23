@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { TextDecoder } from 'node:util';
 import multer from 'multer';
+import { fileTypeFromBuffer, fileTypeFromFile } from 'file-type';
 import { config } from '../config/env.js';
 import { ApiError } from '../utils/http.js';
 
@@ -30,9 +32,65 @@ const MIME_EXTENSION = {
   'application/vnd.openxmlformats-officedocument.presentationml.presentation': '.pptx',
 };
 
-function safeExtension(originalName) {
-  const extension = path.extname(originalName || '').toLowerCase();
-  return /^\.[a-z0-9]{1,8}$/.test(extension) ? extension : '';
+const TEXT_MIMES = new Set(['text/plain', 'text/csv']);
+const OPEN_XML_MIMES = new Set([
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+]);
+const LEGACY_OFFICE_MIMES = new Set([
+  'application/msword',
+  'application/vnd.ms-excel',
+  'application/vnd.ms-powerpoint',
+]);
+
+const MIME_ALIASES = {
+  'audio/wav': new Set(['audio/vnd.wave', 'audio/wave', 'audio/x-wav']),
+};
+
+async function isUtf8Text(file) {
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  try {
+    if (file.buffer) {
+      if (file.buffer.includes(0)) return false;
+      decoder.decode(file.buffer);
+      return true;
+    }
+
+    for await (const chunk of fs.createReadStream(file.path)) {
+      if (chunk.includes(0)) return false;
+      decoder.decode(chunk, { stream: true });
+    }
+    decoder.decode();
+    return true;
+  } catch (error) {
+    if (error instanceof TypeError) return false;
+    throw error;
+  }
+}
+
+export async function validateUploadedFile(file) {
+  if (!file.path && !file.buffer) {
+    throw new ApiError(400, 'No se pudo validar el contenido del archivo');
+  }
+
+  if (TEXT_MIMES.has(file.mimetype)) {
+    if (await isUtf8Text(file)) return;
+    throw new ApiError(415, 'El contenido del archivo no coincide con su tipo declarado');
+  }
+
+  const detected = file.path
+    ? await fileTypeFromFile(file.path)
+    : await fileTypeFromBuffer(file.buffer);
+  const matches =
+    detected?.mime === file.mimetype ||
+    (OPEN_XML_MIMES.has(file.mimetype) && detected?.mime === 'application/zip') ||
+    (LEGACY_OFFICE_MIMES.has(file.mimetype) && detected?.mime === 'application/x-cfb') ||
+    MIME_ALIASES[file.mimetype]?.has(detected?.mime);
+
+  if (!matches) {
+    throw new ApiError(415, 'El contenido del archivo no coincide con su tipo declarado');
+  }
 }
 
 /** Corrige nombres UTF-8 que Multer/busboy entrega como latin1. */
@@ -59,7 +117,7 @@ const mediaStorage = multer.diskStorage({
     }
   },
   filename(req, file, cb) {
-    const extension = safeExtension(file.originalname) || MIME_EXTENSION[file.mimetype] || '.bin';
+    const extension = MIME_EXTENSION[file.mimetype] || '.bin';
     cb(null, `${crypto.randomUUID()}${extension}`);
   },
 });

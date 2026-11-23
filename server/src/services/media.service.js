@@ -31,26 +31,21 @@ export async function persistUpload(file, userId) {
   let thumbnailPath = null;
 
   if (IMAGE_MIMES.has(mimeType)) {
-    try {
-      const metadata = await sharp(absolutePath).metadata();
-      width = metadata.width ?? null;
-      height = metadata.height ?? null;
+    const metadata = await sharp(absolutePath).metadata();
+    width = metadata.width ?? null;
+    height = metadata.height ?? null;
 
-      const thumbRelative = `thumbs/${file.uploadRelDir}/${path.parse(file.filename).name}.webp`;
-      const thumbAbsolute = path.join(config.media.root, thumbRelative);
+    const thumbRelative = `thumbs/${file.uploadRelDir}/${path.parse(file.filename).name}.webp`;
+    const thumbAbsolute = path.join(config.media.root, thumbRelative);
 
-      await fs.mkdir(path.dirname(thumbAbsolute), { recursive: true });
-      await sharp(absolutePath)
-        .rotate()
-        .resize({ width: config.media.thumbnailWidth, withoutEnlargement: true })
-        .webp({ quality: config.media.thumbnailQuality })
-        .toFile(thumbAbsolute);
+    await fs.mkdir(path.dirname(thumbAbsolute), { recursive: true });
+    await sharp(absolutePath)
+      .rotate()
+      .resize({ width: config.media.thumbnailWidth, withoutEnlargement: true })
+      .webp({ quality: config.media.thumbnailQuality })
+      .toFile(thumbAbsolute);
 
-      thumbnailPath = toPosix(thumbRelative);
-    } catch (error) {
-      // Un archivo dañado no debe impedir la subida; se sirve sin miniatura.
-      console.warn('[media] No se pudo generar miniatura:', error.message);
-    }
+    thumbnailPath = toPosix(thumbRelative);
   }
 
   const { rows } = await query(

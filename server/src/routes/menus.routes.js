@@ -12,7 +12,7 @@ router.use(authenticate);
 
 const LOCATIONS = new Set(['header', 'sidebar', 'footer']);
 const ALIGNMENTS = new Set(['left', 'center', 'right']);
-const MAX_DEPTH = 2; // Enlace → subenlace → subenlace
+const MAX_DEPTH = 8;
 const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
 function normalizeItems(items, depth = 0) {
@@ -30,6 +30,14 @@ function normalizeItems(items, depth = 0) {
       children: normalizeItems(item?.children, depth + 1),
     };
   });
+}
+
+function collectItemIds(items) {
+  if (!Array.isArray(items)) return [];
+  return items.flatMap((item) => [
+    ...(item?.id ? [String(item.id)] : []),
+    ...collectItemIds(item?.children),
+  ]);
 }
 
 function normalizeColor(value, fallback = '') {
@@ -66,6 +74,7 @@ function normalizeMenuSettings(input) {
 
   return {
     align: ALIGNMENTS.has(source.align) ? source.align : 'left',
+    sidebarPosition: source.sidebarPosition === 'right' ? 'right' : 'left',
     logo: {
       url: normalizeAssetUrl(logo.url),
       mediaId: isUuid(logo.mediaId) ? logo.mediaId : null,
@@ -83,6 +92,8 @@ function normalizeMenuSettings(input) {
       hoverTextColor: normalizeColor(styles.hoverTextColor),
       submenuBackground: normalizeColor(styles.submenuBackground),
       submenuTextColor: normalizeColor(styles.submenuTextColor),
+      submenuHoverBackground: normalizeColor(styles.submenuHoverBackground),
+      submenuHoverTextColor: normalizeColor(styles.submenuHoverTextColor),
     },
   };
 }
@@ -146,6 +157,15 @@ router.put(
     const current = currentRows[0];
     if (!current) throw new ApiError(404, 'Menú no encontrado');
 
+    const items = payload.items !== undefined ? normalizeItems(payload.items) : current.items;
+    if (req.user.role !== 'admin' && payload.items !== undefined) {
+      const submittedIds = new Set(collectItemIds(items));
+      const removedItem = collectItemIds(current.items).some((id) => !submittedIds.has(id));
+      if (removedItem) {
+        throw new ApiError(403, 'Los editores no pueden eliminar enlaces ni subenlaces de los menús');
+      }
+    }
+
     const { rows } = await query(
       `UPDATE menus
           SET name = $1, location = $2, items = $3, settings = $4, is_active = $5
@@ -154,7 +174,7 @@ router.put(
       [
         payload.name ?? current.name,
         payload.location ?? current.location,
-        JSON.stringify(payload.items !== undefined ? normalizeItems(payload.items) : current.items),
+        JSON.stringify(items),
         JSON.stringify(
           payload.settings !== undefined ? normalizeMenuSettings(payload.settings) : current.settings
         ),

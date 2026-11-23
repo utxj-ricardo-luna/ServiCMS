@@ -4,17 +4,14 @@ import { api } from '../lib/api.js';
 import { isInternalHref, safeHref } from '../lib/format.js';
 import { useDocumentTitle } from '../lib/hooks.js';
 import { menuStyleVars, withMenuDefaults } from '../lib/menuSettings.js';
+import MenuIcon from '../components/MenuIcon.jsx';
 import { PageShell, default as RenderEngine } from '../render/RenderEngine.jsx';
 import { useSite } from './SiteContext.jsx';
 
 function InlineMenuLink({ item }) {
   const content = (
     <>
-      {item.icon ? (
-        <span className="nav-link__icon" aria-hidden="true">
-          {item.icon}
-        </span>
-      ) : null}
+      {item.icon ? <MenuIcon name={item.icon} /> : null}
       <span className="nav-link__label">{item.label}</span>
     </>
   );
@@ -37,21 +34,47 @@ function InlineMenuLink({ item }) {
   );
 }
 
-function InlineMenuList({ items = [], vertical = false, depth = 0 }) {
+function InlineMenuList({ items = [], vertical = false, depth = 0, expanded = false }) {
+  const [expandedItems, setExpandedItems] = useState({});
   return (
     <ul
       className={`landing-inline-menu ${vertical ? 'is-vertical' : ''} ${
         depth > 0 ? 'is-submenu' : ''
-      }`}
+      } ${depth > 0 && expanded ? 'is-open' : ''}`}
     >
-      {items.map((item) => (
-        <li key={item.id} className={item.children?.length ? 'has-children' : ''}>
-          <InlineMenuLink item={item} />
-          {item.children?.length > 0 && (
-            <InlineMenuList items={item.children} vertical={vertical} depth={depth + 1} />
-          )}
-        </li>
-      ))}
+      {items.map((item) => {
+        const hasChildren = item.children?.length > 0;
+        const isExpanded = Boolean(expandedItems[item.id]);
+        return (
+          <li
+            key={item.id}
+            className={`${hasChildren ? 'has-children' : ''} ${isExpanded ? 'is-expanded' : ''}`}
+          >
+            <InlineMenuLink item={item} />
+            {hasChildren && (
+              <>
+                <button
+                  type="button"
+                  className="landing-inline-menu__toggle"
+                  aria-label={`${isExpanded ? 'Cerrar' : 'Abrir'} submenú de ${item.label}`}
+                  aria-expanded={isExpanded}
+                  onClick={() =>
+                    setExpandedItems((current) => ({ ...current, [item.id]: !current[item.id] }))
+                  }
+                >
+                  <span className="material-symbols-outlined" aria-hidden="true">expand_more</span>
+                </button>
+                <InlineMenuList
+                  items={item.children}
+                  vertical={vertical}
+                  depth={depth + 1}
+                  expanded={isExpanded}
+                />
+              </>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }

@@ -22,9 +22,16 @@ const NAV = [
     items: [{ to: '/admin/menus', label: 'Menús', icon: '☰' }],
   },
   {
+    section: 'Cuenta',
+    items: [{ to: '/admin/profile', label: 'Mi perfil', icon: '◉' }],
+  },
+  {
     section: 'Sistema',
     adminOnly: true,
-    items: [{ to: '/admin/users', label: 'Usuarios y permisos', icon: '👥' }],
+    items: [
+      { to: '/admin/appearance', label: 'Apariencia', icon: '◐' },
+      { to: '/admin/users', label: 'Usuarios y permisos', icon: '👥' },
+    ],
   },
 ];
 
@@ -76,7 +83,14 @@ export default function AdminLayout() {
           {NAV.filter((group) => !group.adminOnly || isAdmin).map((group) => (
             <div className="admin-nav__group" key={group.section}>
               <p>{group.section}</p>
-              {group.items.map((item) => (
+              {group.items
+                .filter(
+                  (item) =>
+                    item.to !== '/admin/landing' ||
+                    isAdmin ||
+                    user?.access?.can_edit_landing
+                )
+                .map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
@@ -87,7 +101,7 @@ export default function AdminLayout() {
                   <span className="admin-nav__icon">{item.icon}</span>
                   {item.label}
                 </NavLink>
-              ))}
+                ))}
             </div>
           ))}
         </nav>
@@ -110,7 +124,11 @@ export default function AdminLayout() {
 
           <div className="admin-topbar__right">
             <div className="admin-user">
-              <span className="admin-user__avatar">{initials}</span>
+              {user?.avatar_url ? (
+                <img className="admin-user__avatar" src={user.avatar_url} alt="" />
+              ) : (
+                <span className="admin-user__avatar">{initials}</span>
+              )}
               <span className="admin-user__meta">
                 <strong>{user?.name}</strong>
                 <small>{user?.role === 'admin' ? 'Administrador' : 'Editor'}</small>

@@ -133,7 +133,7 @@ Edita `.env` como mínimo:
 - `JWT_SECRET` (genera uno aleatorio, mínimo 32 caracteres en producción)
 - `MEDIA_ROOT`
 - `APP_URL` y `CORS_ORIGINS`
-- `ADMIN_EMAIL` / `ADMIN_PASSWORD` si no quieres el seed por defecto
+- `ADMIN_PASSWORD` (obligatoria para el seed; usa una clave única de 16 a 72 bytes)
 - SMTP si quieres envío real de correos
 
 > El backend carga `.env` desde la raíz y Vite usa `envDir: '..'`. **Solo las variables `VITE_*` se incluyen en el bundle del navegador**; nunca pongas secretos con ese prefijo.
@@ -157,19 +157,14 @@ npm --prefix client install
 npm --prefix server run setup
 ```
 
+Antes de ejecutar el seed, configura `ADMIN_PASSWORD` en `.env`. El seed falla si falta o tiene menos de 16 o más de 72 bytes; no existe una contraseña inicial por defecto.
+
 Esto ejecuta:
 
 1. `db:schema` → aplica `database/schema.sql` (idempotente).
 2. `db:seed` → crea el administrador, la categoría “Por defecto”, ajustes del sitio, un formulario de contacto, dos páginas de ejemplo, menús y una landing inicial.
 
-Credenciales de desarrollo por defecto:
-
-```text
-Email:    admin@example.com
-Password: Admin123!
-```
-
-Cámbialas antes de exponer el sitio.
+El administrador inicial usa `ADMIN_EMAIL` y `ADMIN_PASSWORD`. El seed no cambia la contraseña de una cuenta existente; cámbiala desde **Mi perfil** antes de publicar.
 
 ### 3.5 Desarrollo
 
@@ -260,7 +255,7 @@ El catálogo completo está en `.env.example`. Resumen:
 
 | Variable | Descripción |
 | --- | --- |
-| `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Administrador inicial. |
+| `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Administrador inicial; la contraseña es obligatoria y debe tener entre 16 y 72 bytes. |
 | `SITE_NAME`, `SITE_TAGLINE` | Ajustes iniciales del sitio. |
 | `VITE_API_BASE` | Base de la API vista por el navegador (`/api`). |
 | `VITE_APP_NAME` | Nombre mostrado por el cliente. |
@@ -653,15 +648,15 @@ Todas las respuestas usan `{ "data": ... }` y los errores `{ "error": { "message
 - Helmet con CSP, `nosniff`, `frameAncestors 'self'`.
 - RBAC comprobado en el servidor (`canEditPage`, `canDeletePage`, `canEditCategory`); la UI solo oculta lo que el backend ya protege.
 - HTML de bloques saneado en servidor (`sanitize-html`) y en cliente (`DOMPurify`).
-- Validación de MIME, tamaño y ruta; sin SVG por defecto.
-- Los archivos subidos no se ejecutan: se sirven como estáticos y con `Content-Disposition`/tipos controlados.
+- Validación de MIME, firma real del archivo, tamaño y ruta; sin SVG por defecto. La extensión de almacenamiento se genera desde el tipo permitido, nunca desde el nombre enviado por el usuario.
+- Los archivos se sirven con `X-Content-Type-Options: nosniff`; HTML/SVG no está permitido por defecto y los archivos deben coincidir con su tipo declarado.
 
 Checklist antes de publicar:
 
 - [ ] `NODE_ENV=production`
 - [ ] `JWT_SECRET` aleatorio y largo
 - [ ] `COOKIE_SECURE=true` y HTTPS
-- [ ] Cambiar `ADMIN_PASSWORD` y credenciales de base de datos
+- [ ] Configurar una `ADMIN_PASSWORD` única antes del seed y cambiar la contraseña del administrador existente
 - [ ] Configurar SMTP real
 - [ ] `TRUST_PROXY=1` si hay Nginx delante
 - [ ] Respaldos de PostgreSQL y de `MEDIA_ROOT`

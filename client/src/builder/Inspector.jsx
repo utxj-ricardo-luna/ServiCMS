@@ -37,7 +37,67 @@ function MediaField({ value, onSelect, onClear, onPickMedia }) {
   );
 }
 
-function ItemsEditor({ items = [], onChange, onPickMedia, label = 'Imágenes' }) {
+function MediaAssetField({ value, onSelect, onClear, onPickMedia, type }) {
+  const label = type === 'video' ? 'vídeo' : 'audio';
+  return (
+    <div className="media-field">
+      {value?.url ? (
+        <div className="media-field__preview">
+          <span className="media-field__filename">{value.mediaName || value.url}</span>
+          <button
+            type="button"
+            className="btn btn--outline btn--sm"
+            onClick={() => onPickMedia?.((media) => onSelect({
+              mediaId: media.id,
+              url: media.public_url,
+              mimeType: media.mime_type,
+              mediaName: media.original_name,
+            }), type)}
+          >
+            Cambiar
+          </button>
+          <button type="button" className="btn btn--ghost btn--sm" onClick={onClear}>
+            Quitar
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="media-field__empty"
+          onClick={() => onPickMedia?.((media) => onSelect({
+            mediaId: media.id,
+            url: media.public_url,
+            mimeType: media.mime_type,
+            mediaName: media.original_name,
+          }), type)}
+        >
+          <span>{type === 'video' ? '▶' : '♫'}</span>
+          Seleccionar {label} desde la biblioteca
+        </button>
+      )}
+    </div>
+  );
+}
+
+function ColorControl({ value, onChange, defaultColor = '#ffffff' }) {
+  const pickerValue = /^#[\da-f]{6}$/i.test(value || '') ? value : defaultColor;
+  return (
+    <div className="color-row">
+      <input type="color" value={pickerValue} onChange={(event) => onChange(event.target.value)} />
+      <input
+        className="input"
+        value={value || ''}
+        placeholder="Automático"
+        onChange={(event) => onChange(event.target.value)}
+      />
+      <button type="button" className="btn btn--ghost btn--sm" onClick={() => onChange('')}>
+        Auto
+      </button>
+    </div>
+  );
+}
+
+function ItemsEditor({ items = [], onChange, onPickMedia, label = 'Imágenes', includeSlideText = false }) {
   const add = () => {
     onPickMedia?.((media) => {
       onChange([
@@ -48,6 +108,7 @@ function ItemsEditor({ items = [], onChange, onPickMedia, label = 'Imágenes' })
           url: media.public_url,
           alt: media.alt_text || '',
           caption: '',
+          ...(includeSlideText ? { blocks: [] } : {}),
         },
       ]);
     });
@@ -87,6 +148,29 @@ function ItemsEditor({ items = [], onChange, onPickMedia, label = 'Imágenes' })
               value={item.alt || ''}
               onChange={(event) => update(index, { alt: event.target.value })}
             />
+            {includeSlideText && (
+              <>
+                <input
+                  className="input input--sm"
+                  placeholder="Título superpuesto"
+                  value={item.heading || ''}
+                  onChange={(event) => update(index, { heading: event.target.value })}
+                />
+                <textarea
+                  className="input input--sm"
+                  rows={2}
+                  placeholder="Texto superpuesto"
+                  value={item.text || ''}
+                  onChange={(event) => update(index, { text: event.target.value })}
+                />
+                <input
+                  className="input input--sm"
+                  placeholder="Etiqueta (opcional)"
+                  value={item.buttonLabel || ''}
+                  onChange={(event) => update(index, { buttonLabel: event.target.value })}
+                />
+              </>
+            )}
             <input
               className="input input--sm"
               placeholder="Pie de foto / leyenda"
@@ -140,6 +224,38 @@ function FormPicker({ value, onChange }) {
   );
 }
 
+function CategoryPicker({ value, onChange }) {
+  const [categories, setCategories] = useState([]);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api
+      .get('/categories')
+      .then((response) => setCategories(response.data))
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (error) return <p className="form-error">{error}</p>;
+
+  return (
+    <select
+      className="input"
+      value={value || ''}
+      disabled={loading}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      <option value="">{loading ? 'Cargando categorías…' : '— Selecciona una categoría —'}</option>
+      {categories.map((category) => (
+        <option key={category.id} value={category.id}>
+          {category.title} ({category.page_count ?? 0} páginas)
+        </option>
+      ))}
+    </select>
+  );
+}
+
 export default function Inspector({
   block,
   onChange,
@@ -152,7 +268,9 @@ export default function Inspector({
 
   const definition = BLOCK_DEFS[block.type];
   const props = block.props ?? {};
+  const style = block.style ?? {};
   const setProps = (patch) => onChange({ ...block, props: { ...props, ...patch } });
+  const setStyle = (patch) => onChange({ ...block, style: { ...style, ...patch } });
 
   const setColumnCount = (count) => {
     const nextCount = Math.min(4, Math.max(1, Number(count) || 1));
@@ -206,6 +324,7 @@ export default function Inspector({
                   <option value="left">Izquierda</option>
                   <option value="center">Centrado</option>
                   <option value="right">Derecha</option>
+                  <option value="justify">Justificado</option>
                 </select>
               </Field>
               <Field label="Tamaño">
@@ -218,22 +337,7 @@ export default function Inspector({
               </Field>
             </div>
             <Field label="Color del texto">
-              <div className="color-row">
-                <input
-                  type="color"
-                  value={props.color || '#111827'}
-                  onChange={(event) => setProps({ color: event.target.value })}
-                />
-                <input
-                  className="input"
-                  value={props.color || ''}
-                  placeholder="Heredar"
-                  onChange={(event) => setProps({ color: event.target.value })}
-                />
-                <button type="button" className="btn btn--ghost btn--sm" onClick={() => setProps({ color: '' })}>
-                  Auto
-                </button>
-              </div>
+              <ColorControl value={props.color} onChange={(color) => setProps({ color })} defaultColor="#111827" />
             </Field>
           </>
         )}
@@ -255,6 +359,31 @@ export default function Inspector({
               <input className="input" value={props.caption || ''} onChange={(event) => setProps({ caption: event.target.value })} />
             </Field>
             <div className="grid-2">
+              <Field label="Ancho">
+                <select
+                  className="input"
+                  value={props.widthMode || 'auto'}
+                  onChange={(event) => setProps({ widthMode: event.target.value })}
+                >
+                  <option value="auto">Automático según contenedor</option>
+                  <option value="container">Todo el contenedor</option>
+                  <option value="percent">Por porcentaje</option>
+                </select>
+              </Field>
+              {props.widthMode === 'percent' && (
+                <Field label={`Ancho: ${Math.min(100, Math.max(10, Number(props.widthPercent) || 100))}%`}>
+                  <input
+                    type="range"
+                    min="10"
+                    max="100"
+                    step="1"
+                    value={Math.min(100, Math.max(10, Number(props.widthPercent) || 100))}
+                    onChange={(event) => setProps({ widthPercent: Number(event.target.value) })}
+                  />
+                </Field>
+              )}
+            </div>
+            <div className="grid-2">
               <Field label="Enlace">
                 <input className="input" value={props.href || ''} placeholder="/pagina o https://…" onChange={(event) => setProps({ href: event.target.value })} />
               </Field>
@@ -265,6 +394,70 @@ export default function Inspector({
                 </select>
               </Field>
             </div>
+          </>
+        )}
+
+        {block.type === 'video' && (
+          <>
+            <Field label="Origen del vídeo">
+              <select
+                className="input"
+                value={props.source || 'media'}
+                onChange={(event) => setProps({ source: event.target.value })}
+              >
+                <option value="media">Biblioteca de medios</option>
+                <option value="youtube">YouTube</option>
+              </select>
+            </Field>
+            {props.source === 'youtube' ? (
+              <Field label="URL de YouTube">
+                <input
+                  type="url"
+                  className="input"
+                  placeholder="https://www.youtube.com/watch?v=..."
+                  value={props.youtubeUrl || ''}
+                  onChange={(event) => setProps({ youtubeUrl: event.target.value })}
+                />
+              </Field>
+            ) : (
+              <Field label="Archivo de vídeo">
+                <MediaAssetField
+                  value={props}
+                  type="video"
+                  onSelect={(patch) => setProps(patch)}
+                  onClear={() => setProps({ mediaId: null, url: '', mimeType: '', mediaName: '' })}
+                  onPickMedia={onPickMedia}
+                />
+              </Field>
+            )}
+            <Field label="Título accesible (opcional)">
+              <input
+                className="input"
+                value={props.title || ''}
+                onChange={(event) => setProps({ title: event.target.value })}
+              />
+            </Field>
+          </>
+        )}
+
+        {block.type === 'audio' && (
+          <>
+            <Field label="Archivo de audio">
+              <MediaAssetField
+                value={props}
+                type="audio"
+                onSelect={(patch) => setProps(patch)}
+                onClear={() => setProps({ mediaId: null, url: '', mimeType: '', mediaName: '' })}
+                onPickMedia={onPickMedia}
+              />
+            </Field>
+            <Field label="Título accesible (opcional)">
+              <input
+                className="input"
+                value={props.title || ''}
+                onChange={(event) => setProps({ title: event.target.value })}
+              />
+            </Field>
           </>
         )}
 
@@ -293,6 +486,19 @@ export default function Inspector({
                 </select>
               </Field>
             </div>
+            <Field label="Color de fondo">
+              <ColorControl
+                value={props.backgroundColor}
+                onChange={(backgroundColor) => setProps({ backgroundColor })}
+              />
+            </Field>
+            <Field label="Color del texto">
+              <ColorControl
+                value={props.textColor}
+                onChange={(textColor) => setProps({ textColor })}
+                defaultColor="#ffffff"
+              />
+            </Field>
             <Field label="Abrir en">
               <select className="input" value={props.target || '_self'} onChange={(event) => setProps({ target: event.target.value })}>
                 <option value="_self">Misma pestaña</option>
@@ -309,6 +515,7 @@ export default function Inspector({
               onChange={(items) => setProps({ items })}
               onPickMedia={onPickMedia}
               label="Diapositivas"
+              includeSlideText
             />
             <div className="grid-2">
               <Field label="Efecto">
@@ -325,6 +532,59 @@ export default function Inspector({
               </Field>
               <Field label="Transición (ms)">
                 <input type="number" min="100" step="50" className="input" value={props.transition ?? 600} onChange={(event) => setProps({ transition: Number(event.target.value) })} />
+              </Field>
+              <Field label="Color de la capa">
+                <ColorControl
+                  value={props.overlayColor ?? '#000000'}
+                  onChange={(overlayColor) => setProps({ overlayColor })}
+                  defaultColor="#000000"
+                />
+              </Field>
+            </div>
+            <Field label={`Opacidad de la capa: ${Math.min(100, Math.max(0, Number(props.overlayAlpha ?? 0)))}%`}>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                value={Math.min(100, Math.max(0, Number(props.overlayAlpha ?? 0)))}
+                onChange={(event) => setProps({ overlayAlpha: Number(event.target.value) })}
+              />
+            </Field>
+            <div className="grid-2">
+              <Field label="Alineación del texto">
+                <select
+                  className="input"
+                  value={props.overlayTextAlign || 'left'}
+                  onChange={(event) => setProps({ overlayTextAlign: event.target.value })}
+                >
+                  <option value="left">Izquierda</option>
+                  <option value="center">Centrado</option>
+                  <option value="right">Derecha</option>
+                </select>
+              </Field>
+              <Field label="Posición del texto">
+                <select
+                  className="input"
+                  value={props.overlayTextPosition || 'bottom'}
+                  onChange={(event) => setProps({ overlayTextPosition: event.target.value })}
+                >
+                  <option value="top">Arriba</option>
+                  <option value="center">Centro</option>
+                  <option value="bottom">Abajo</option>
+                </select>
+              </Field>
+              <Field label="Tamaño del texto">
+                <select
+                  className="input"
+                  value={props.overlayTextSize || 'md'}
+                  onChange={(event) => setProps({ overlayTextSize: event.target.value })}
+                >
+                  <option value="sm">Pequeño</option>
+                  <option value="md">Normal</option>
+                  <option value="lg">Grande</option>
+                  <option value="xl">Extra grande</option>
+                </select>
               </Field>
             </div>
             <div className="switch-stack">
@@ -357,6 +617,94 @@ export default function Inspector({
               </select>
             </Field>
             <Switch checked={props.lightbox !== false} onChange={(value) => setProps({ lightbox: value })} label="Abrir imágenes en lightbox" />
+          </>
+        )}
+
+        {block.type === 'category' && (
+          <>
+            <Field label="Categoría">
+              <CategoryPicker
+                value={props.categoryId}
+                onChange={(categoryId) => setProps({ categoryId })}
+              />
+            </Field>
+            <div className="grid-2">
+              <Field label="Columnas">
+                <input
+                  type="number"
+                  min="1"
+                  max="6"
+                  className="input"
+                  value={Math.min(6, Math.max(1, Number(props.columns) || 3))}
+                  onChange={(event) =>
+                    setProps({ columns: Math.min(6, Math.max(1, Number(event.target.value) || 1)) })
+                  }
+                />
+              </Field>
+              <Field label="Tamaño de tarjeta">
+                <select
+                  className="input"
+                  value={props.cardSize || 'medium'}
+                  onChange={(event) => setProps({ cardSize: event.target.value })}
+                >
+                  <option value="compact">Compacta</option>
+                  <option value="medium">Mediana</option>
+                  <option value="large">Grande</option>
+                </select>
+              </Field>
+              <Field label="Diseño">
+                <select
+                  className="input"
+                  value={props.cardStyle || 'elevated'}
+                  onChange={(event) => setProps({ cardStyle: event.target.value })}
+                >
+                  <option value="elevated">Con sombra</option>
+                  <option value="outlined">Con borde</option>
+                  <option value="soft">Suave</option>
+                </select>
+              </Field>
+              <Field label="Radio de borde (px)">
+                <input
+                  type="number"
+                  min="0"
+                  max="40"
+                  className="input"
+                  value={Math.min(40, Math.max(0, Number(props.cardRadius ?? 12)))}
+                  onChange={(event) =>
+                    setProps({ cardRadius: Math.min(40, Math.max(0, Number(event.target.value) || 0)) })
+                  }
+                />
+              </Field>
+            </div>
+            <div className="switch-stack">
+              <Switch
+                checked={props.showImage !== false}
+                onChange={(showImage) => setProps({ showImage })}
+                label="Mostrar imagen de la página"
+              />
+              {props.showImage !== false && (
+                <Field label={`Altura de imagen: ${Math.min(360, Math.max(80, Number(props.imageHeight) || 180))} px`}>
+                  <input
+                    type="range"
+                    min="80"
+                    max="360"
+                    step="10"
+                    value={Math.min(360, Math.max(80, Number(props.imageHeight) || 180))}
+                    onChange={(event) => setProps({ imageHeight: Number(event.target.value) })}
+                  />
+                </Field>
+              )}
+              <Switch
+                checked={props.showExcerpt !== false}
+                onChange={(showExcerpt) => setProps({ showExcerpt })}
+                label="Mostrar descripción de la página"
+              />
+              <Switch
+                checked={props.showCategoryIntro !== false}
+                onChange={(showCategoryIntro) => setProps({ showCategoryIntro })}
+                label="Mostrar título y descripción de categoría"
+              />
+            </div>
           </>
         )}
 
@@ -405,6 +753,50 @@ export default function Inspector({
             </div>
           </>
         )}
+
+        <hr className="separator" />
+        <h4 className="inspector__section-title">Estilo del bloque</h4>
+        <Field label="Color de fondo">
+          <ColorControl value={style.background} onChange={(background) => setStyle({ background })} />
+        </Field>
+        <Field label="Imagen de fondo">
+          <MediaField
+            value={{ url: style.backgroundImageUrl, alt: '' }}
+            onSelect={(media) =>
+              setStyle({ backgroundImageUrl: media.url, backgroundMediaId: media.mediaId })
+            }
+            onClear={() => setStyle({ backgroundImageUrl: '', backgroundMediaId: null })}
+            onPickMedia={onPickMedia}
+          />
+        </Field>
+        <div className="grid-2">
+          <Field label="Bordes redondeados (px)">
+            <input
+              type="number"
+              min="0"
+              max="120"
+              className="input"
+              value={style.radius ?? ''}
+              placeholder="Predeterminado"
+              onChange={(event) =>
+                setStyle({ radius: event.target.value === '' ? null : Number(event.target.value) })
+              }
+            />
+          </Field>
+          <Field label="Relleno interno (px)">
+            <input
+              type="number"
+              min="0"
+              max="160"
+              className="input"
+              value={style.padding ?? ''}
+              placeholder="Predeterminado"
+              onChange={(event) =>
+                setStyle({ padding: event.target.value === '' ? null : Number(event.target.value) })
+              }
+            />
+          </Field>
+        </div>
       </div>
 
       <div className="inspector__footer">

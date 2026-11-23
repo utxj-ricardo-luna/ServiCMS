@@ -44,6 +44,8 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash text NOT NULL,
   role          user_role NOT NULL DEFAULT 'editor',
   is_active     boolean NOT NULL DEFAULT true,
+  phone         text NOT NULL DEFAULT '',
+  address       text NOT NULL DEFAULT '',
   last_login_at timestamptz,
   created_at    timestamptz NOT NULL DEFAULT now(),
   updated_at    timestamptz NOT NULL DEFAULT now()
@@ -55,6 +57,22 @@ DROP TRIGGER IF EXISTS users_set_updated_at ON users;
 CREATE TRIGGER users_set_updated_at
   BEFORE UPDATE ON users
   FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS phone text NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS address text NOT NULL DEFAULT '';
+
+CREATE TABLE IF NOT EXISTS user_access (
+  user_id          uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  can_edit_landing boolean NOT NULL DEFAULT false,
+  can_upload_media boolean NOT NULL DEFAULT true,
+  updated_at       timestamptz NOT NULL DEFAULT now()
+);
+
+INSERT INTO user_access (user_id, can_edit_landing, can_upload_media)
+SELECT id, true, true
+  FROM users
+ WHERE role = 'editor'
+ON CONFLICT (user_id) DO NOTHING;
 
 -- Permiso granular sobre una página o categoría concreta.
 -- resource_id es polimórfico: la integridad se valida en la capa de aplicación.
@@ -101,6 +119,9 @@ CREATE TABLE IF NOT EXISTS media (
 CREATE INDEX IF NOT EXISTS media_created_idx ON media (created_at DESC);
 CREATE INDEX IF NOT EXISTS media_mime_idx ON media (mime_type);
 CREATE INDEX IF NOT EXISTS media_folder_idx ON media (folder);
+
+ALTER TABLE users
+  ADD COLUMN IF NOT EXISTS avatar_media_id uuid REFERENCES media(id) ON DELETE SET NULL;
 
 -- =============================================================================
 -- CATEGORIES

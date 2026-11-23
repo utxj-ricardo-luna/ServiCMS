@@ -6,8 +6,8 @@ import { config } from '../config/env.js';
 import { query } from '../db/pool.js';
 import { ApiError, asyncHandler } from '../utils/http.js';
 import { clampInt, parseSchema } from '../utils/validate.js';
-import { authenticate } from '../middleware/auth.js';
-import { uploadMedia } from '../middleware/upload.js';
+import { authenticate, canDeleteMedia, requireMediaUpload } from '../middleware/auth.js';
+import { uploadMedia, validateUploadedFile } from '../middleware/upload.js';
 import {
   deleteMediaById,
   persistUpload,
@@ -76,6 +76,7 @@ router.get(
 
 router.post(
   '/',
+  requireMediaUpload,
   uploadMedia.array('files', config.media.maxFiles),
   asyncHandler(async (req, res) => {
     if (!req.files?.length) throw new ApiError(400, 'No se recibió ningún archivo');
@@ -83,7 +84,7 @@ router.post(
     const created = [];
     try {
       for (const file of req.files) {
-        // Multer ya escribió el archivo; persistUpload lo registra y crea miniatura.
+        await validateUploadedFile(file);
         created.push(await persistUpload(file, req.user.id));
       }
       res.status(201).json({ data: created });
@@ -144,8 +145,8 @@ router.delete(
     const media = rows[0];
     if (!media) throw new ApiError(404, 'Medio no encontrado');
 
-    if (req.user.role !== 'admin' && media.uploaded_by !== req.user.id) {
-      throw new ApiError(403, 'Solo puedes eliminar medios que hayas subido');
+    if (!canDeleteMedia(req.user)) {
+      throw new ApiError(403, 'No tienes permiso para eliminar este medio');
     }
 
     await deleteMediaById(media.id);

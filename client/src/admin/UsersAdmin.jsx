@@ -3,7 +3,13 @@ import { Link } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { formatDate } from '../lib/format.js';
 import { useAuth } from '../auth/AuthContext.jsx';
+import MediaPicker from '../components/MediaPicker.jsx';
 import { Badge, EmptyState, Field, Loading, Modal, Notice, PageHeader, Switch } from './ui.jsx';
+
+const DEFAULT_ACCESS = {
+  can_edit_landing: false,
+  can_upload_media: true,
+};
 
 const blankUser = {
   id: null,
@@ -12,6 +18,11 @@ const blankUser = {
   password: '',
   role: 'editor',
   is_active: true,
+  phone: '',
+  address: '',
+  avatar_media_id: null,
+  avatar_url: '',
+  access: DEFAULT_ACCESS,
   permissions: [],
 };
 
@@ -55,7 +66,7 @@ function PermissionRow({ permission, pages, categories, onToggle, onRemove }) {
 }
 
 export default function UsersAdmin() {
-  const { user: currentUser, isAdmin } = useAuth();
+  const { user: currentUser, isAdmin, updateUser } = useAuth();
   const [users, setUsers] = useState([]);
   const [pages, setPages] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -63,6 +74,7 @@ export default function UsersAdmin() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
+  const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState(blankUser);
   const [permDraft, setPermDraft] = useState({ resource_type: 'page', resource_id: '', can_edit: true, can_delete: false });
@@ -104,6 +116,11 @@ export default function UsersAdmin() {
       password: '',
       role: user.role,
       is_active: user.is_active,
+      phone: user.phone ?? '',
+      address: user.address ?? '',
+      avatar_media_id: user.avatar_media_id ?? null,
+      avatar_url: user.avatar_url ?? '',
+      access: { ...DEFAULT_ACCESS, ...(user.access ?? {}) },
       permissions: (user.permissions ?? []).map((permission) => ({
         resource_type: permission.resource_type,
         resource_id: permission.resource_id,
@@ -177,6 +194,10 @@ export default function UsersAdmin() {
         email: form.email,
         role: form.role,
         is_active: form.is_active,
+        phone: form.phone,
+        address: form.address,
+        avatar_media_id: form.avatar_media_id,
+        ...(form.role === 'editor' ? { access: form.access } : {}),
         permissions: form.role === 'admin' ? [] : form.permissions,
       };
       if (form.password.trim()) payload.password = form.password;
@@ -193,7 +214,8 @@ export default function UsersAdmin() {
       }
 
       if (saved.id === currentUser?.id) {
-        setNotice('Tus datos se han actualizado. Recarga la sesión para ver el rol nuevo si cambió.');
+        updateUser(saved);
+        setNotice('Tus datos se han actualizado.');
       } else {
         setNotice(form.id ? 'Usuario actualizado.' : 'Usuario creado.');
       }
@@ -259,9 +281,18 @@ export default function UsersAdmin() {
               {users.map((user) => (
                 <tr key={user.id}>
                   <td>
-                    <strong>{user.name}</strong>
-                    {user.id === currentUser?.id && <span className="muted"> · tú</span>}
-                    <small className="table__sub">{user.email}</small>
+                    <div className="user-list-profile">
+                      {user.avatar_url ? (
+                        <img src={user.avatar_url} alt="" />
+                      ) : (
+                        <span>{user.name.slice(0, 1).toUpperCase()}</span>
+                      )}
+                      <div>
+                        <strong>{user.name}</strong>
+                        {user.id === currentUser?.id && <span className="muted"> · tú</span>}
+                        <small className="table__sub">{user.email}</small>
+                      </div>
+                    </div>
                   </td>
                   <td>
                     <Badge tone={user.role === 'admin' ? 'info' : 'neutral'}>
@@ -346,6 +377,47 @@ export default function UsersAdmin() {
           </Field>
         </div>
 
+        <Field label="Foto de perfil">
+          <div className="user-avatar-picker">
+            {form.avatar_url ? (
+              <img src={form.avatar_url} alt="Foto de perfil" />
+            ) : (
+              <span>{form.name.slice(0, 1).toUpperCase() || 'U'}</span>
+            )}
+            <button type="button" className="btn btn--outline btn--sm" onClick={() => setAvatarPickerOpen(true)}>
+              Seleccionar imagen
+            </button>
+            {form.avatar_media_id && (
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => setForm({ ...form, avatar_media_id: null, avatar_url: '' })}
+              >
+                Quitar
+              </button>
+            )}
+          </div>
+        </Field>
+
+        <div className="grid-2">
+          <Field label="Teléfono">
+            <input
+              type="tel"
+              className="input"
+              value={form.phone}
+              onChange={(event) => setForm({ ...form, phone: event.target.value })}
+            />
+          </Field>
+          <Field label="Dirección">
+            <textarea
+              className="input"
+              rows={2}
+              value={form.address}
+              onChange={(event) => setForm({ ...form, address: event.target.value })}
+            />
+          </Field>
+        </div>
+
         <div className="grid-2">
           <Field label={form.id ? 'Nueva contraseña' : 'Contraseña'} help={form.id ? 'Déjala vacía para no cambiarla.' : 'Mínimo 8 caracteres.'}>
             <input
@@ -369,6 +441,35 @@ export default function UsersAdmin() {
           onChange={(value) => setForm({ ...form, is_active: value })}
           label="Cuenta activa (puede iniciar sesión)"
         />
+
+        <hr className="separator" />
+        <h3 className="inspector__section-title">Acceso global del editor</h3>
+
+        {form.role === 'admin' ? (
+          <p className="muted">Los administradores mantienen acceso completo.</p>
+        ) : (
+          <>
+            <div className="switch-stack">
+              <Switch
+                checked={form.access.can_edit_landing}
+                onChange={(value) =>
+                  setForm({ ...form, access: { ...form.access, can_edit_landing: value } })
+                }
+                label="Puede editar la landing page"
+              />
+              <Switch
+                checked={form.access.can_upload_media}
+                onChange={(value) =>
+                  setForm({ ...form, access: { ...form.access, can_upload_media: value } })
+                }
+                label="Puede subir medios"
+              />
+            </div>
+            <p className="muted">
+              Los editores solo pueden cargar medios. La eliminación de medios, formularios y menús está reservada a administradores.
+            </p>
+          </>
+        )}
 
         <hr className="separator" />
         <h3 className="inspector__section-title">Permisos por recurso</h3>
@@ -448,6 +549,19 @@ export default function UsersAdmin() {
           </>
         )}
       </Modal>
+      <MediaPicker
+        open={avatarPickerOpen}
+        title="Seleccionar foto de perfil"
+        type="image"
+        onClose={() => setAvatarPickerOpen(false)}
+        onSelect={(media) =>
+          setForm((previous) => ({
+            ...previous,
+            avatar_media_id: media.id,
+            avatar_url: media.public_url,
+          }))
+        }
+      />
     </>
   );
 }

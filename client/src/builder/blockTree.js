@@ -22,6 +22,10 @@ export function createBlock(type) {
   return block;
 }
 
+export function slideContainerId(sliderId, item, index) {
+  return `slide:${sliderId}:${item.id || `index-${index}`}`;
+}
+
 /* ── Búsqueda y resolución de contenedores ──────────────────────────────── */
 
 export function findBlock(blocks, id, containerId = 'root') {
@@ -35,28 +39,76 @@ export function findBlock(blocks, id, containerId = 'root') {
         if (found) return found;
       }
     }
-  }
-  return null;
-}
-
-function findColumnMutable(blocks, columnId) {
-  for (const block of blocks) {
-    if (block.type !== 'columns') continue;
-    for (const column of block.props?.columns ?? []) {
-      if (column.id === columnId) {
-        if (!Array.isArray(column.blocks)) column.blocks = [];
-        return column;
+    if (block.type === 'slider') {
+      for (const item of block.props?.items ?? []) {
+        const found = findBlock(Array.isArray(item.blocks) ? item.blocks : [], id, item.id);
+        if (found) return found;
       }
-      const nested = findColumnMutable(Array.isArray(column.blocks) ? column.blocks : [], columnId);
-      if (nested) return nested;
     }
   }
   return null;
 }
 
-/** Devuelve el array mutable del contenedor ('root' o id de columna). */
+function findSlideMutable(blocks, containerId) {
+  const [, sliderId] = containerId.split(':');
+  const slider = findBlock(blocks, sliderId)?.block;
+  if (slider?.type !== 'slider') return null;
+
+  const items = slider.props?.items ?? [];
+  const index = items.findIndex((item, itemIndex) => slideContainerId(slider.id, item, itemIndex) === containerId);
+  if (index < 0) return null;
+  if (!Array.isArray(items[index].blocks)) items[index].blocks = [];
+  return items[index];
+}
+
+function findColumnMutable(blocks, columnId) {
+  for (const block of blocks) {
+    if (block.type === 'columns') {
+      for (const column of block.props?.columns ?? []) {
+        if (column.id === columnId) {
+          if (!Array.isArray(column.blocks)) column.blocks = [];
+          return column;
+        }
+        const nested = findColumnMutable(Array.isArray(column.blocks) ? column.blocks : [], columnId);
+        if (nested) return nested;
+      }
+    }
+
+    if (block.type === 'slider') {
+      for (const item of block.props?.items ?? []) {
+        const nested = findColumnMutable(Array.isArray(item.blocks) ? item.blocks : [], columnId);
+        if (nested) return nested;
+      }
+    }
+  }
+  return null;
+}
+
+function containsContainer(block, containerId) {
+  if (block.type === 'columns') {
+    return (block.props?.columns ?? []).some(
+      (column) =>
+        column.id === containerId ||
+        (column.blocks ?? []).some((child) => containsContainer(child, containerId))
+    );
+  }
+  if (block.type === 'slider') {
+    return (block.props?.items ?? []).some(
+      (item, index) =>
+        slideContainerId(block.id, item, index) === containerId ||
+        (item.blocks ?? []).some((child) => containsContainer(child, containerId))
+    );
+  }
+  return false;
+}
+
+/** Devuelve el array mutable de la raíz, una columna o el contenido de una diapositiva. */
 export function resolveContainer(blocks, containerId) {
   if (containerId === 'root') return blocks;
+  if (containerId.startsWith('slide:')) {
+    const slide = findSlideMutable(blocks, containerId);
+    return slide ? slide.blocks : null;
+  }
   const column = findColumnMutable(blocks, containerId);
   return column ? column.blocks : null;
 }
@@ -93,9 +145,14 @@ export function moveBlock(blocks, activeId, destinationContainerId, index) {
   const next = structuredClone(blocks);
   const source = findBlock(next, activeId);
   if (!source) return blocks;
+  if (containsContainer(source.block, destinationContainerId)) return blocks;
 
   // Evitar anidar bloques de columnas dentro de columnas (UX y legibilidad).
-  if (destinationContainerId !== 'root' && source.block.type === 'columns') return blocks;
+  if (
+    destinationContainerId !== 'root' &&
+    !destinationContainerId.startsWith('slide:') &&
+    source.block.type === 'columns'
+  ) return blocks;
 
   const destination = resolveContainer(next, destinationContainerId);
   if (!destination) return blocks;
@@ -116,6 +173,12 @@ function cloneWithNewIds(block) {
       ...column,
       id: crypto.randomUUID(),
       blocks: (column.blocks ?? []).map(cloneWithNewIds),
+    }));
+  }
+  if (clone.type === 'slider') {
+    clone.props.items = (clone.props.items ?? []).map((item) => ({
+      ...item,
+      blocks: (item.blocks ?? []).map(cloneWithNewIds),
     }));
   }
   return clone;

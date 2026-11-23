@@ -11,6 +11,7 @@
     "start": "node src/server.js",
     "db:schema": "node src/db/apply-schema.js",
     "db:seed": "node src/db/seed.js",
+    "test": "node --test",
     "setup": "npm run db:schema && npm run db:seed"
   },
   "dependencies": {
@@ -20,14 +21,15 @@
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "express-rate-limit": "^7.4.1",
+    "file-type": "^22.3.0",
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
     "morgan": "^1.10.0",
     "multer": "^1.4.5-lts.1",
-    "nodemailer": "^6.9.16",
+    "nodemailer": "^10.6.1",
     "pg": "^8.13.1",
     "sanitize-html": "^2.13.1",
-    "sharp": "^0.33.5",
-    "zod": "^3.24.1"
+    "sharp": "^0.35.5",
+    "zod": "^4.6.7"
   }
 }

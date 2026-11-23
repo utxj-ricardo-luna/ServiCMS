@@ -21,6 +21,34 @@ export const BLOCK_DEFS = {
       caption: '',
       href: '',
       target: '_self',
+      widthMode: 'auto',
+      widthPercent: 100,
+    },
+  },
+  video: {
+    label: 'Vídeo',
+    icon: '▶',
+    description: 'Vídeo de la biblioteca o YouTube',
+    defaults: {
+      source: 'media',
+      mediaId: null,
+      url: '',
+      mimeType: '',
+      mediaName: '',
+      youtubeUrl: '',
+      title: '',
+    },
+  },
+  audio: {
+    label: 'Audio',
+    icon: '♫',
+    description: 'Reproductor de audio de la biblioteca',
+    defaults: {
+      mediaId: null,
+      url: '',
+      mimeType: '',
+      mediaName: '',
+      title: '',
     },
   },
   columns: {
@@ -66,6 +94,8 @@ export const BLOCK_DEFS = {
       target: '_self',
       variant: 'primary',
       align: 'left',
+      backgroundColor: '',
+      textColor: '',
     },
   },
   slider: {
@@ -79,6 +109,11 @@ export const BLOCK_DEFS = {
       transition: 600,
       effect: 'slide',
       height: 460,
+      overlayColor: '#000000',
+      overlayAlpha: 35,
+      overlayTextAlign: 'left',
+      overlayTextPosition: 'bottom',
+      overlayTextSize: 'md',
       showArrows: true,
       showDots: true,
     },
@@ -95,6 +130,22 @@ export const BLOCK_DEFS = {
       lightbox: true,
     },
   },
+  category: {
+    label: 'Categoría',
+    icon: '▧',
+    description: 'Muestra páginas de una categoría como tarjetas',
+    defaults: {
+      categoryId: '',
+      columns: 3,
+      cardSize: 'medium',
+      cardStyle: 'elevated',
+      imageHeight: 180,
+      cardRadius: 12,
+      showImage: true,
+      showExcerpt: true,
+      showCategoryIntro: true,
+    },
+  },
   form: {
     label: 'Formulario',
     icon: '✉',
@@ -108,7 +159,8 @@ export const BLOCK_DEFS = {
 
 export const PALETTE_GROUPS = [
   { label: 'Básicos', types: ['text', 'image', 'button'] },
+  { label: 'Multimedia', types: ['video', 'audio'] },
   { label: 'Estructura', types: ['columns', 'table'] },
-  { label: 'Dinámicos', types: ['slider', 'gallery'] },
+  { label: 'Dinámicos', types: ['slider', 'gallery', 'category'] },
   { label: 'Integraciones', types: ['form'] },
 ];

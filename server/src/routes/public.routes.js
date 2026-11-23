@@ -3,7 +3,7 @@ import rateLimit from 'express-rate-limit';
 import { query } from '../db/pool.js';
 import { ApiError, asyncHandler } from '../utils/http.js';
 import { isUuid } from '../middleware/auth.js';
-import { decodeOriginalName, uploadFormFiles } from '../middleware/upload.js';
+import { decodeOriginalName, uploadFormFiles, validateUploadedFile } from '../middleware/upload.js';
 import { sendFormEmail } from '../services/mailer.service.js';
 
 const router = Router();
@@ -35,7 +35,7 @@ async function getPublicCategories() {
 
 /** Convierte items JSONB (pageId) en enlaces resueltos, omitiendo páginas inexistentes. */
 function resolveMenuItems(items, pagesById, depth = 0) {
-  if (!Array.isArray(items) || depth > 2) return [];
+  if (!Array.isArray(items) || depth > 8) return [];
   return items
     .map((item) => {
       const page = item.type === 'page' ? pagesById.get(item.pageId) : null;
@@ -97,6 +97,27 @@ function publicForm(form) {
   };
 }
 
+function findPageCoverImage(blocks, depth = 0) {
+  if (!Array.isArray(blocks) || depth > 8) return null;
+
+  for (const block of blocks) {
+    const props = block?.props ?? {};
+    if (block?.type === 'image' && props.url) {
+      return { url: props.url, alt: props.alt ?? '' };
+    }
+    if ((block?.type === 'slider' || block?.type === 'gallery') && props.items?.[0]?.url) {
+      return { url: props.items[0].url, alt: props.items[0].alt ?? '' };
+    }
+    if (block?.type === 'columns') {
+      for (const column of props.columns ?? []) {
+        const image = findPageCoverImage(column.blocks, depth + 1);
+        if (image) return image;
+      }
+    }
+  }
+  return null;
+}
+
 /* ── Bootstrap público (menús, sitio, categorías) ────────────────────────── */
 
 router.get(
@@ -116,11 +137,54 @@ router.get(
           tagline: site.site_tagline ?? '',
           logo_url: site.logo_url ?? null,
           footer_text: site.footer_text ?? '',
+          theme: site.theme ?? null,
         },
         menus,
         categories,
       },
     });
+  })
+);
+
+router.get(
+  '/categories/:id/pages',
+  asyncHandler(async (req, res) => {
+    if (!isUuid(req.params.id)) throw new ApiError(400, 'Identificador de categoría inválido');
+
+    const { rows: categoryRows } = await query(
+      `SELECT c.id, c.title, c.slug, c.description,
+              CASE WHEN m.id IS NULL THEN NULL ELSE
+                json_build_object(
+                  'url', COALESCE(m.thumbnail_url, m.public_url),
+                  'alt', m.alt_text
+                )
+              END AS featured_media
+         FROM categories c
+         LEFT JOIN media m ON m.id = c.featured_media_id
+        WHERE c.id = $1`,
+      [req.params.id]
+    );
+    const category = categoryRows[0];
+    if (!category) throw new ApiError(404, 'Categoría no encontrada');
+
+    const { rows } = await query(
+      `SELECT p.id, p.title, p.slug, p.excerpt, p.blocks
+         FROM pages p
+         JOIN page_categories pc ON pc.page_id = p.id
+        WHERE pc.category_id = $1 AND p.status = 'published'
+        ORDER BY p.title ASC, p.updated_at DESC`,
+      [category.id]
+    );
+
+    const pages = rows.map((page) => ({
+      id: page.id,
+      title: page.title,
+      slug: page.slug,
+      excerpt: page.excerpt,
+      coverImage: findPageCoverImage(page.blocks) ?? category.featured_media,
+    }));
+
+    res.json({ data: { category, pages } });
   })
 );
 
@@ -258,6 +322,10 @@ router.post(
     // Honeypot anti-spam: responder como éxito sin procesar.
     if (req.body?._hp) {
       return res.json({ data: { ok: true, message: 'Gracias por tu mensaje.' } });
+    }
+
+    for (const file of files) {
+      await validateUploadedFile(file);
     }
 
     const { rows } = await query('SELECT * FROM forms WHERE id = $1 AND is_active = true LIMIT 1', [

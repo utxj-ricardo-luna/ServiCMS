@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { query } from '../db/pool.js';
 import { ApiError, asyncHandler } from '../utils/http.js';
 import { isUuid } from '../middleware/auth.js';
-import { authenticate } from '../middleware/auth.js';
+import { authenticate, requireLandingEdit } from '../middleware/auth.js';
 import { sanitizeBlocks } from '../utils/blocks.js';
 import { normalizeSettings } from '../utils/settings.js';
 import { parseSchema } from '../utils/validate.js';
@@ -56,6 +56,7 @@ router.get(
 
 router.put(
   '/',
+  requireLandingEdit,
   asyncHandler(async (req, res) => {
     const payload = parseSchema(layoutSchema, req.body);
     const sections = payload.sections !== undefined ? normalizeSections(payload.sections) : undefined;
