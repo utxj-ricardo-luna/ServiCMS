@@ -1,0 +1,159 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { api } from '../lib/api.js';
+import { isInternalHref, safeHref } from '../lib/format.js';
+import { useDocumentTitle } from '../lib/hooks.js';
+import { menuStyleVars, withMenuDefaults } from '../lib/menuSettings.js';
+import { PageShell, default as RenderEngine } from '../render/RenderEngine.jsx';
+import { useSite } from './SiteContext.jsx';
+
+function InlineMenuLink({ item }) {
+  const content = (
+    <>
+      {item.icon ? (
+        <span className="nav-link__icon" aria-hidden="true">
+          {item.icon}
+        </span>
+      ) : null}
+      <span className="nav-link__label">{item.label}</span>
+    </>
+  );
+
+  if (isInternalHref(item.href)) {
+    return (
+      <Link to={item.href} end={item.href === '/'}>
+        {content}
+      </Link>
+    );
+  }
+  return (
+    <a
+      href={safeHref(item.href)}
+      target={item.target === '_blank' ? '_blank' : undefined}
+      rel={item.target === '_blank' ? 'noopener noreferrer' : undefined}
+    >
+      {content}
+    </a>
+  );
+}
+
+function InlineMenuList({ items = [], vertical = false, depth = 0 }) {
+  return (
+    <ul
+      className={`landing-inline-menu ${vertical ? 'is-vertical' : ''} ${
+        depth > 0 ? 'is-submenu' : ''
+      }`}
+    >
+      {items.map((item) => (
+        <li key={item.id} className={item.children?.length ? 'has-children' : ''}>
+          <InlineMenuLink item={item} />
+          {item.children?.length > 0 && (
+            <InlineMenuList items={item.children} vertical={vertical} depth={depth + 1} />
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function InlineMenu({ menu, vertical }) {
+  if (!menu?.items?.length) return null;
+  const settings = withMenuDefaults(menu.settings);
+  return (
+    <nav
+      className={`landing-inline-menu-nav nav-align--${settings.align}`}
+      style={menuStyleVars(menu.settings)}
+      aria-label={menu.name}
+    >
+      <InlineMenuList items={menu.items} vertical={vertical} />
+    </nav>
+  );
+}
+
+function SectionItem({ item }) {
+  if (item.kind === 'page') {
+    if (!item.page) return null;
+    return (
+      <div className="landing-embedded-page">
+        <RenderEngine blocks={item.page.blocks ?? []} />
+      </div>
+    );
+  }
+  if (item.kind === 'form') {
+    if (!item.form) return null;
+    return <PublicFormLazy formId={item.form.id} />;
+  }
+  if (item.kind === 'menu') {
+    return <InlineMenu menu={item.menu} vertical={false} />;
+  }
+  return <RenderEngine blocks={item.blocks ?? []} />;
+}
+
+import PublicForm from '../render/PublicForm.jsx';
+function PublicFormLazy({ formId }) {
+  return <PublicForm formId={formId} />;
+}
+
+export default function LandingPage() {
+  const { site } = useSite();
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  useDocumentTitle(site.name || 'Inicio');
+
+  useEffect(() => {
+    let alive = true;
+    api
+      .get('/public/landing')
+      .then((response) => {
+        if (alive) setData(response.data);
+      })
+      .catch((err) => {
+        if (alive) setError(err.message);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  if (error) {
+    return (
+      <div className="public-message">
+        <h1>No se pudo cargar la página</h1>
+        <p>{error}</p>
+      </div>
+    );
+  }
+
+  if (!data) {
+    return (
+      <div className="public-message">
+        <div className="spinner" />
+        <p>Cargando…</p>
+      </div>
+    );
+  }
+
+  return (
+    <PageShell settings={{ ...(data.settings ?? {}), widthPercent: data.settings?.widthPercent ?? 100 }} className="landing">
+      {(data.sections ?? [])
+        .filter((section) => section.enabled !== false)
+        .map((section) => (
+          <section
+            key={section.id}
+            className={`landing-section landing-section--${section.layout || 'vertical'} ${
+              section.width === 'container' ? 'is-container' : 'is-full'
+            }`}
+          >
+            {section.items.map((item) => (
+              <div
+                key={item.id}
+                className={`landing-section__item landing-section__item--${item.kind}`}
+              >
+                <SectionItem item={item} />
+              </div>
+            ))}
+          </section>
+        ))}
+    </PageShell>
+  );
+}
