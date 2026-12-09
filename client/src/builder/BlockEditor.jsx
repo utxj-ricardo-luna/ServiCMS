@@ -11,6 +11,8 @@ import {
   useSensors,
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
+import { api } from '../lib/api.js';
+import { fontFaceCss } from '../lib/siteTheme.js';
 import { BLOCK_DEFS } from './blockRegistry.js';
 import { createBlock, duplicateBlock, findBlock, insertBlock, moveBlock, removeBlock, resolveContainer, updateBlock } from './blockTree.js';
 import Canvas from './Canvas.jsx';
@@ -54,6 +56,22 @@ export default function BlockEditor({ value, onChange, pagePanel = null }) {
   const [selectedId, setSelectedId] = useState(null);
   const [dragLabel, setDragLabel] = useState('');
   const [picker, setPicker] = useState(null);
+  const [customFonts, setCustomFonts] = useState([]);
+  const [fontError, setFontError] = useState('');
+
+  useEffect(() => {
+    let alive = true;
+    api.get('/public/site')
+      .then((response) => {
+        if (alive) setCustomFonts(response.data.site?.theme?.customFonts ?? []);
+      })
+      .catch((err) => {
+        if (alive) setFontError(`No se pudieron cargar las tipografías del proyecto: ${err.message}`);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -83,7 +101,11 @@ export default function BlockEditor({ value, onChange, pagePanel = null }) {
       (found.block.props?.columns ?? []).some((column) => (column.blocks ?? []).length > 0);
     const hasSlideChildren = found?.block.type === 'slider' &&
       (found.block.props?.items ?? []).some((item) => (item.blocks ?? []).length > 0);
-    const hasChildren = hasColumnChildren || hasSlideChildren;
+    const hasTableChildren = found?.block.type === 'table' &&
+      (found.block.props?.rows ?? []).some((row) =>
+        row.some((cell) => (cell.blocks ?? []).length > 0)
+      );
+    const hasChildren = hasColumnChildren || hasSlideChildren || hasTableChildren;
     if (hasChildren && !window.confirm('Este bloque contiene otros bloques. ¿Eliminar todo el contenido?')) {
       return;
     }
@@ -131,12 +153,6 @@ export default function BlockEditor({ value, onChange, pagePanel = null }) {
     }
 
     if (activeData?.type === 'palette') {
-      // Las columnas solo pueden anidarse en la raíz para mantener el diseño legible.
-      if (
-        activeData.blockType === 'columns' &&
-        containerId !== 'root' &&
-        !containerId.startsWith('slide:')
-      ) return;
       const block = createBlock(activeData.blockType);
       onChange(insertBlock(value, containerId, index, block));
       setSelectedId(block.id);
@@ -147,11 +163,6 @@ export default function BlockEditor({ value, onChange, pagePanel = null }) {
       if (active.id === over.id) return;
       const found = findBlock(value, active.id);
       if (!found) return;
-      if (
-        containerId !== 'root' &&
-        !containerId.startsWith('slide:') &&
-        found.block.type === 'columns'
-      ) return;
       onChange(moveBlock(value, active.id, containerId, index));
       setSelectedId(active.id);
     }
@@ -165,6 +176,7 @@ export default function BlockEditor({ value, onChange, pagePanel = null }) {
       onDragEnd={handleDragEnd}
       onDragCancel={() => setDragLabel('')}
     >
+      <style>{fontFaceCss(customFonts)}</style>
       <div className="builder">
         <Palette onAdd={addBlock} />
         <Canvas
@@ -188,6 +200,8 @@ export default function BlockEditor({ value, onChange, pagePanel = null }) {
                   title: type === 'video' ? 'Seleccionar vídeo' : type === 'audio' ? 'Seleccionar audio' : 'Seleccionar imagen',
                 })
               }
+              customFonts={customFonts}
+              fontError={fontError}
               onClose={() => setSelectedId(null)}
             />
           ) : (

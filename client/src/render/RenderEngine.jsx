@@ -3,8 +3,16 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { isInternalHref, safeHref } from '../lib/format.js';
 import { api } from '../lib/api.js';
-import { blockFrameStyle, imageWidthStyle } from '../builder/blockStyle.js';
+import { blockFrameStyle, blockSpacingStyle, imageWidthStyle } from '../builder/blockStyle.js';
+import { fontFamilyCss } from '../lib/siteTheme.js';
+import Divider from '../builder/Divider.jsx';
 import PublicForm from './PublicForm.jsx';
+
+const TEXT_ANIMATIONS = new Set(['fade', 'fade-up', 'slide-left', 'zoom']);
+
+function animationClass(animation) {
+  return TEXT_ANIMATIONS.has(animation) ? `text-animation text-animation--${animation}` : '';
+}
 
 function clampWidthPercent(value) {
   const parsed = Number(value);
@@ -56,8 +64,8 @@ function TextBlock({ props = {} }) {
   const html = DOMPurify.sanitize(props.html || '', { USE_PROFILES: { html: true } });
   return (
     <div
-      className={`block-text block-text--${props.align || 'left'} block-text--${props.size || 'md'}`}
-      style={props.color ? { color: props.color } : undefined}
+      className={`block-text block-text--${props.align || 'left'} block-text--${props.size || 'md'} ${animationClass(props.animation)}`}
+      style={{ fontFamily: fontFamilyCss(props.fontFamily || 'site') }}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
@@ -165,20 +173,97 @@ function ColumnsBlock({ props = {} }) {
   );
 }
 
+function TableBlock({ props = {} }) {
+  const headers = Array.isArray(props.headers) ? props.headers : [];
+  const rows = Array.isArray(props.rows) ? props.rows : [];
+  const borderColor = props.borderColor || '#d1d5db';
+  const border = `${Math.max(0, Number(props.borderWidth) || 0)}px solid ${borderColor}`;
+  const padding = Math.max(0, Number(props.cellPadding) || 0);
+
+  return (
+    <div className="block-table">
+      {props.caption && <p className="block-table__caption">{props.caption}</p>}
+      <table className="block-table__table" style={{ borderColor }}>
+        {props.showHeader !== false && (
+          <thead>
+            <tr style={{ backgroundColor: props.headerBackground || '#f3f4f6' }}>
+              {headers.map((header, index) => (
+                <th
+                  key={index}
+                  scope="col"
+                  style={{
+                    border,
+                    padding,
+                    textAlign: props.headerAlign || props.align || 'left',
+                  }}
+                >
+                  {header || `Columna ${index + 1}`}
+                </th>
+              ))}
+            </tr>
+          </thead>
+        )}
+        <tbody>
+          {rows.map((row, rowIndex) => (
+            <tr
+              key={rowIndex}
+              style={{
+                backgroundColor:
+                  props.zebra !== false && rowIndex % 2 === 1
+                    ? '#f9fafb'
+                    : props.cellBackground || '#ffffff',
+              }}
+            >
+              {headers.map((_, cellIndex) => {
+                const cell = row[cellIndex] ?? {};
+                return (
+                  <td
+                    key={cell.id || cellIndex}
+                    style={{ border, padding, textAlign: props.align || 'left' }}
+                  >
+                    {cell.imageUrl && (
+                      <img src={cell.imageUrl} alt={cell.imageAlt || ''} loading="lazy" />
+                    )}
+                    {cell.text && <span>{cell.text}</span>}
+                    {Array.isArray(cell.blocks) && cell.blocks.length > 0 && (
+                      <RenderEngine blocks={cell.blocks} />
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function ButtonBlock({ props = {} }) {
   if (!props.label) return null;
   const className = `btn btn--${props.variant || 'primary'}`;
-  const wrapper = `block-button block-button--${props.align || 'left'}`;
+  const verticalAlign = ['top', 'center', 'bottom'].includes(props.verticalAlign) ? props.verticalAlign : 'top';
+  const wrapper = `block-button block-button--${props.align || 'left'} block-button--vertical-${verticalAlign}`;
   const buttonStyle = {
     backgroundColor: props.backgroundColor || undefined,
     color: props.textColor || undefined,
   };
+  const content = (
+    <>
+      {props.iconUrl ? (
+        <img className="block-button__icon-image" src={props.iconUrl} alt={props.iconAlt || ''} />
+      ) : props.iconName ? (
+        <span className="material-symbols-outlined" aria-hidden="true">{props.iconName}</span>
+      ) : null}
+      {props.label}
+    </>
+  );
 
   if (isInternalHref(props.href)) {
     return (
       <div className={wrapper}>
         <Link className={className} to={props.href || '/'} style={buttonStyle}>
-          {props.label}
+          {content}
         </Link>
       </div>
     );
@@ -193,7 +278,7 @@ function ButtonBlock({ props = {} }) {
         target={props.target === '_blank' ? '_blank' : undefined}
         rel={props.target === '_blank' ? 'noopener noreferrer' : undefined}
       >
-        {props.label}
+        {content}
       </a>
     </div>
   );
@@ -208,14 +293,104 @@ function SlideOverlay({ item, props }) {
   const size = sizes.includes(props.overlayTextSize) ? props.overlayTextSize : 'md';
   const blocks = Array.isArray(item.blocks) ? item.blocks : [];
   if (!item.heading && !item.text && !item.caption && !item.buttonLabel && blocks.length === 0) return null;
+  const fontFamily = fontFamilyCss(props.overlayFontFamily || 'system');
+  const headingSize = Math.min(64, Math.max(14, Number(props.overlayHeadingSize) || 36));
+  const bodySize = Math.min(40, Math.max(10, Number(props.overlayBodySize) || 18));
 
   return (
-    <div className={`block-slider__content block-slider__content--position-${position} block-slider__content--align-${align} block-slider__content--${size}`}>
-      {item.heading && <h2>{item.heading}</h2>}
-      {(item.text || item.caption) && <p>{item.text || item.caption}</p>}
+    <div
+      className={`block-slider__content block-slider__content--position-${position} block-slider__content--align-${align} block-slider__content--${size}`}
+      style={{ fontFamily }}
+    >
+      {item.heading && (
+        <h2
+          className={animationClass(props.overlayHeadingAnimation)}
+          style={{ fontSize: `${headingSize}px` }}
+        >
+          {item.heading}
+        </h2>
+      )}
+      {(item.text || item.caption) && (
+        <p
+          className={animationClass(props.overlayBodyAnimation)}
+          style={{ fontSize: `${bodySize}px` }}
+        >
+          {item.text || item.caption}
+        </p>
+      )}
       {item.buttonLabel && <span className="block-slider__content-button">{item.buttonLabel}</span>}
       {blocks.length > 0 && <RenderEngine blocks={blocks} />}
     </div>
+  );
+}
+
+const FLOATING_ACTION_ICONS = {
+  whatsapp: '◉',
+  email: '✉',
+  phone: '☎',
+  facebook: 'f',
+  x: '𝕏',
+  instagram: '◎',
+};
+
+function floatingActionHref(item) {
+  const value = String(item.value || '').trim();
+  if (!value) return null;
+  if (item.type === 'email') {
+    return /^[a-z\d._%+-]+@[a-z\d.-]+\.[a-z]{2,}$/i.test(value) ? `mailto:${value}` : null;
+  }
+  if (item.type === 'phone') {
+    const phone = value.replace(/[^\d+]/g, '');
+    return /^\+?\d{5,20}$/.test(phone) ? `tel:${phone}` : null;
+  }
+  if (item.type === 'whatsapp') {
+    const phone = value.replace(/\D/g, '');
+    return phone.length >= 7 && phone.length <= 15 ? `https://wa.me/${phone}` : null;
+  }
+  return /^https?:\/\//i.test(value) ? safeHref(value, '') || null : null;
+}
+
+function FloatingActionsBlock({ props = {} }) {
+  const positions = new Set([
+    'left-top', 'center-top', 'right-top',
+    'left-center', 'right-center',
+    'left-bottom', 'center-bottom', 'right-bottom', 'custom',
+  ]);
+  const position = positions.has(props.position) ? props.position : 'right-bottom';
+  const direction = props.direction === 'horizontal' ? 'horizontal' : 'vertical';
+  const items = (Array.isArray(props.items) ? props.items : [])
+    .filter((item) => item?.enabled !== false)
+    .map((item) => ({ ...item, href: floatingActionHref(item) }))
+    .filter((item) => item.href);
+  if (items.length === 0) return null;
+
+  return (
+    <nav
+      className={`block-floating-actions block-floating-actions--${position} block-floating-actions--${direction}`}
+      style={position === 'custom' ? {
+        '--floating-x': `${Math.min(98, Math.max(2, Number(props.customXPercent) || 50))}%`,
+        '--floating-y': `${Math.min(98, Math.max(2, Number(props.customYPercent) || 50))}%`,
+      } : undefined}
+      aria-label="Acciones de contacto"
+    >
+      {items.map((item, index) => {
+        const external = /^https?:/i.test(item.href);
+        return (
+          <a
+            className={`block-floating-actions__item block-floating-actions__item--${item.type}`}
+            href={item.href}
+            target={external ? '_blank' : undefined}
+            rel={external ? 'noopener noreferrer' : undefined}
+            aria-label={item.label || item.type}
+            title={item.label || item.type}
+            key={item.id || `${item.type}-${index}`}
+          >
+            <span aria-hidden="true">{FLOATING_ACTION_ICONS[item.type] || '↗'}</span>
+            <span className="block-floating-actions__label">{item.label || item.type}</span>
+          </a>
+        );
+      })}
+    </nav>
   );
 }
 
@@ -499,8 +674,14 @@ function BlockRenderer({ block }) {
       return <AudioBlock props={block.props} />;
     case 'columns':
       return <ColumnsBlock props={block.props} />;
+    case 'table':
+      return <TableBlock props={block.props} />;
     case 'button':
       return <ButtonBlock props={block.props} />;
+    case 'divider':
+      return <Divider props={block.props} />;
+    case 'floatingActions':
+      return <FloatingActionsBlock props={block.props} />;
     case 'slider':
       return <SliderBlock props={block.props} />;
     case 'gallery':
@@ -518,7 +699,14 @@ export default function RenderEngine({ blocks = [] }) {
   return (
     <div className="render-engine">
       {blocks.map((block) => (
-        <div className="render-block" key={block.id} style={blockFrameStyle(block.style)}>
+        <div
+          className={`render-block ${block.type === 'button' ? 'render-block--button' : ''}`}
+          key={block.id}
+          style={{
+            ...(block.type === 'floatingActions' ? {} : blockFrameStyle(block.style)),
+            ...blockSpacingStyle(block.style),
+          }}
+        >
           <BlockRenderer block={block} />
         </div>
       ))}

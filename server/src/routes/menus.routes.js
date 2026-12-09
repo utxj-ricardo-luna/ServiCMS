@@ -70,6 +70,7 @@ function normalizeMenuSettings(input) {
   const source = input && typeof input === 'object' ? input : {};
   const logo = source.logo && typeof source.logo === 'object' ? source.logo : {};
   const styles = source.styles && typeof source.styles === 'object' ? source.styles : {};
+  const topbar = source.topbar && typeof source.topbar === 'object' ? source.topbar : {};
   const height = Number(logo.height);
 
   return {
@@ -94,6 +95,19 @@ function normalizeMenuSettings(input) {
       submenuTextColor: normalizeColor(styles.submenuTextColor),
       submenuHoverBackground: normalizeColor(styles.submenuHoverBackground),
       submenuHoverTextColor: normalizeColor(styles.submenuHoverTextColor),
+      barBackgroundImageUrl: normalizeAssetUrl(styles.barBackgroundImageUrl),
+      barBackgroundMediaId: isUuid(styles.barBackgroundMediaId) ? styles.barBackgroundMediaId : null,
+    },
+    topbar: {
+      enabled: topbar.enabled === true,
+      location: String(topbar.location ?? '').trim().slice(0, 180),
+      locationUrl: normalizeAssetUrl(topbar.locationUrl),
+      phone: String(topbar.phone ?? '').trim().slice(0, 40),
+      email: String(topbar.email ?? '').trim().slice(0, 200),
+      whatsapp: String(topbar.whatsapp ?? '').replace(/[^\d+]/g, '').slice(0, 24),
+      facebook: normalizeAssetUrl(topbar.facebook),
+      instagram: normalizeAssetUrl(topbar.instagram),
+      x: normalizeAssetUrl(topbar.x),
     },
   };
 }

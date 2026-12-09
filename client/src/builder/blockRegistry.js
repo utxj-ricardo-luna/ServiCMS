@@ -7,7 +7,8 @@ export const BLOCK_DEFS = {
       html: '<p>Escribe tu texto aquí…</p>',
       align: 'left',
       size: 'md',
-      color: '',
+      fontFamily: 'site',
+      animation: 'none',
     },
   },
   image: {
@@ -66,6 +67,7 @@ export const BLOCK_DEFS = {
     description: 'Tabla editable con bordes, alineación e imágenes',
     defaults: {
       headers: ['Columna 1', 'Columna 2', 'Columna 3'],
+      showHeader: true,
       rows: [
         [
           { text: '', imageUrl: '', imageAlt: '' },
@@ -94,6 +96,10 @@ export const BLOCK_DEFS = {
       target: '_self',
       variant: 'primary',
       align: 'left',
+      verticalAlign: 'top',
+      iconName: '',
+      iconUrl: '',
+      iconAlt: '',
       backgroundColor: '',
       textColor: '',
     },
@@ -114,6 +120,11 @@ export const BLOCK_DEFS = {
       overlayTextAlign: 'left',
       overlayTextPosition: 'bottom',
       overlayTextSize: 'md',
+      overlayFontFamily: 'system',
+      overlayHeadingSize: 36,
+      overlayBodySize: 18,
+      overlayHeadingAnimation: 'none',
+      overlayBodyAnimation: 'none',
       showArrows: true,
       showDots: true,
     },
@@ -155,12 +166,38 @@ export const BLOCK_DEFS = {
       align: 'left',
     },
   },
+  divider: {
+    label: 'Separador',
+    icon: '―',
+    description: 'Línea decorativa para dividir secciones',
+    defaults: {
+      design: 'line',
+      style: 'solid',
+      color: '#d1d5db',
+      width: 100,
+      thickness: 1,
+      spacing: 16,
+    },
+  },
+  floatingActions: {
+    label: 'Acciones flotantes',
+    icon: '↗',
+    description: 'Accesos flotantes a redes y datos de contacto',
+    defaults: {
+      position: 'right-bottom',
+      customXPercent: 50,
+      customYPercent: 50,
+      direction: 'vertical',
+      items: [],
+    },
+  },
 };
 
 export const PALETTE_GROUPS = [
-  { label: 'Básicos', types: ['text', 'image', 'button'] },
+  { label: 'Básicos', types: ['text', 'image', 'button', 'divider'] },
   { label: 'Multimedia', types: ['video', 'audio'] },
   { label: 'Estructura', types: ['columns', 'table'] },
   { label: 'Dinámicos', types: ['slider', 'gallery', 'category'] },
+  { label: 'Acciones', types: ['floatingActions'] },
   { label: 'Integraciones', types: ['form'] },
 ];

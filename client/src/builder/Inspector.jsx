@@ -3,6 +3,44 @@ import { api } from '../lib/api.js';
 import { Field, Switch, Thumb } from '../admin/ui.jsx';
 import { BLOCK_DEFS } from './blockRegistry.js';
 import RichText from './RichText.jsx';
+import { fontFamilyCss } from '../lib/siteTheme.js';
+
+const FLOATING_ACTION_TYPES = [
+  ['whatsapp', 'WhatsApp'],
+  ['email', 'Correo'],
+  ['phone', 'Teléfono'],
+  ['facebook', 'Facebook'],
+  ['x', 'X'],
+  ['instagram', 'Instagram'],
+];
+
+const SLIDER_ANIMATIONS = [
+  ['none', 'Sin animación'],
+  ['fade', 'Aparecer'],
+  ['fade-up', 'Aparecer desde abajo'],
+  ['slide-left', 'Deslizar desde la izquierda'],
+  ['zoom', 'Acercar'],
+];
+
+function FontFamilySelect({ value, onChange, customFonts = [], fontError = '' }) {
+  return (
+    <>
+      <select className="input" value={value || 'site'} onChange={(event) => onChange(event.target.value)}>
+        <option value="site">Heredar del sitio</option>
+        <option value="system">Inter / sistema</option>
+        <option value="arial">Arial</option>
+        <option value="verdana">Verdana</option>
+        <option value="georgia">Georgia</option>
+        <option value="times">Times New Roman</option>
+        <option value="trebuchet">Trebuchet MS</option>
+        {customFonts.map((font) => (
+          <option value={`custom:${font.id}`} key={font.id}>{font.name}</option>
+        ))}
+      </select>
+      {fontError && <p className="form-error" role="alert">{fontError}</p>}
+    </>
+  );
+}
 
 function MediaField({ value, onSelect, onClear, onPickMedia }) {
   const pick = () => {
@@ -262,6 +300,8 @@ export default function Inspector({
   onDelete,
   onDuplicate,
   onPickMedia,
+  customFonts = [],
+  fontError = '',
   onClose,
 }) {
   if (!block) return null;
@@ -300,6 +340,52 @@ export default function Inspector({
     });
   };
 
+  const headers = props.headers ?? [];
+  const rows = props.rows ?? [];
+  const updateTableCell = (rowIndex, cellIndex, patch) => {
+    setProps({
+      rows: rows.map((row, currentRow) =>
+        currentRow === rowIndex
+          ? row.map((cell, currentCell) =>
+              currentCell === cellIndex ? { ...cell, ...patch } : cell
+            )
+          : row
+      ),
+    });
+  };
+  const addTableColumn = () => {
+    if (headers.length >= 12) return;
+    setProps({
+      headers: [...headers, `Columna ${headers.length + 1}`],
+      rows: rows.map((row) => [...row, { id: crypto.randomUUID(), text: '' }]),
+    });
+  };
+  const removeTableColumn = (columnIndex) => {
+    if (headers.length <= 1) return;
+    setProps({
+      headers: headers.filter((_, index) => index !== columnIndex),
+      rows: rows.map((row) => row.filter((_, index) => index !== columnIndex)),
+    });
+  };
+  const addTableRow = () => {
+    if (rows.length >= 100) return;
+    setProps({
+      rows: [...rows, headers.map(() => ({ id: crypto.randomUUID(), text: '' }))],
+    });
+  };
+  const floatingItems = Array.isArray(props.items) ? props.items : [];
+  const addFloatingAction = (type) => {
+    const label = FLOATING_ACTION_TYPES.find(([value]) => value === type)?.[1] ?? '';
+    setProps({
+      items: [...floatingItems, { id: crypto.randomUUID(), type, label, value: '', enabled: true }],
+    });
+  };
+  const updateFloatingAction = (id, patch) => {
+    setProps({
+      items: floatingItems.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+    });
+  };
+
   return (
     <div className="inspector">
       <div className="inspector__head">
@@ -316,7 +402,30 @@ export default function Inspector({
         {block.type === 'text' && (
           <>
             <Field label="Contenido">
-              <RichText value={props.html || ''} onChange={(html) => setProps({ html })} />
+              <RichText
+                value={props.html || ''}
+                onChange={(html) => setProps({ html })}
+                style={{ fontFamily: fontFamilyCss(props.fontFamily || 'site', customFonts) }}
+              />
+            </Field>
+            <Field label="Tipografía del bloque">
+              <FontFamilySelect
+                value={props.fontFamily || 'site'}
+                onChange={(fontFamily) => setProps({ fontFamily })}
+                customFonts={customFonts}
+                fontError={fontError}
+              />
+            </Field>
+            <Field label="Animación de entrada">
+              <select
+                className="input"
+                value={props.animation || 'none'}
+                onChange={(event) => setProps({ animation: event.target.value })}
+              >
+                {SLIDER_ANIMATIONS.map(([value, label]) => (
+                  <option value={value} key={value}>{label}</option>
+                ))}
+              </select>
             </Field>
             <div className="grid-2">
               <Field label="Alineación">
@@ -336,9 +445,6 @@ export default function Inspector({
                 </select>
               </Field>
             </div>
-            <Field label="Color del texto">
-              <ColorControl value={props.color} onChange={(color) => setProps({ color })} defaultColor="#111827" />
-            </Field>
           </>
         )}
 
@@ -485,7 +591,63 @@ export default function Inspector({
                   <option value="right">Derecha</option>
                 </select>
               </Field>
+              <Field label="Alineación vertical">
+                <select
+                  className="input"
+                  value={props.verticalAlign || 'top'}
+                  onChange={(event) => setProps({ verticalAlign: event.target.value })}
+                >
+                  <option value="top">Arriba</option>
+                  <option value="center">Centro</option>
+                  <option value="bottom">Abajo</option>
+                </select>
+              </Field>
             </div>
+            <Field label="Icono o imagen del botón">
+              <input
+                className="input"
+                value={props.iconName || ''}
+                placeholder="Icono Material, por ejemplo: star"
+                onChange={(event) => setProps({ iconName: event.target.value, iconUrl: '', iconAlt: '' })}
+              />
+              <div className="media-field">
+                {props.iconUrl ? (
+                  <div className="media-field__preview">
+                    <img src={props.iconUrl} alt={props.iconAlt || ''} />
+                    <button
+                      type="button"
+                      className="btn btn--outline btn--sm"
+                      onClick={() =>
+                        onPickMedia?.((media) =>
+                          setProps({ iconUrl: media.public_url, iconAlt: media.alt_text || '' })
+                        )
+                      }
+                    >
+                      Cambiar imagen
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn--ghost btn--sm"
+                      onClick={() => setProps({ iconUrl: '', iconAlt: '' })}
+                    >
+                      Quitar
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="media-field__empty"
+                    onClick={() =>
+                      onPickMedia?.((media) =>
+                        setProps({ iconUrl: media.public_url, iconAlt: media.alt_text || '', iconName: '' })
+                      )
+                    }
+                  >
+                    🖼️ Añadir imagen
+                  </button>
+                )}
+              </div>
+            </Field>
             <Field label="Color de fondo">
               <ColorControl
                 value={props.backgroundColor}
@@ -584,6 +746,56 @@ export default function Inspector({
                   <option value="md">Normal</option>
                   <option value="lg">Grande</option>
                   <option value="xl">Extra grande</option>
+                </select>
+              </Field>
+              <Field label="Tipografía">
+                <FontFamilySelect
+                  value={props.overlayFontFamily || 'system'}
+                  onChange={(overlayFontFamily) => setProps({ overlayFontFamily })}
+                  customFonts={customFonts}
+                  fontError={fontError}
+                />
+              </Field>
+            </div>
+            <div className="grid-2">
+              <Field label={`Tamaño del título (${props.overlayHeadingSize ?? 36}px)`}>
+                <input
+                  type="range"
+                  min="14"
+                  max="64"
+                  value={Math.min(64, Math.max(14, Number(props.overlayHeadingSize) || 36))}
+                  onChange={(event) => setProps({ overlayHeadingSize: Number(event.target.value) })}
+                />
+              </Field>
+              <Field label={`Tamaño del texto (${props.overlayBodySize ?? 18}px)`}>
+                <input
+                  type="range"
+                  min="10"
+                  max="40"
+                  value={Math.min(40, Math.max(10, Number(props.overlayBodySize) || 18))}
+                  onChange={(event) => setProps({ overlayBodySize: Number(event.target.value) })}
+                />
+              </Field>
+              <Field label="Animación del título">
+                <select
+                  className="input"
+                  value={props.overlayHeadingAnimation || 'none'}
+                  onChange={(event) => setProps({ overlayHeadingAnimation: event.target.value })}
+                >
+                  {SLIDER_ANIMATIONS.map(([value, label]) => (
+                    <option value={value} key={value}>{label}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Animación del texto">
+                <select
+                  className="input"
+                  value={props.overlayBodyAnimation || 'none'}
+                  onChange={(event) => setProps({ overlayBodyAnimation: event.target.value })}
+                >
+                  {SLIDER_ANIMATIONS.map(([value, label]) => (
+                    <option value={value} key={value}>{label}</option>
+                  ))}
                 </select>
               </Field>
             </div>
@@ -754,6 +966,404 @@ export default function Inspector({
           </>
         )}
 
+        {block.type === 'table' && (
+          <>
+            <Field label="Título de la tabla">
+              <input
+                className="input"
+                value={props.caption || ''}
+                onChange={(event) => setProps({ caption: event.target.value })}
+              />
+            </Field>
+            <Switch
+              checked={props.showHeader !== false}
+              onChange={(showHeader) => setProps({ showHeader })}
+              label="Mostrar encabezados"
+            />
+            <div className="table-editor">
+              <div className="table-editor__heading">
+                <strong>Columnas y encabezados</strong>
+                <button
+                  type="button"
+                  className="btn btn--outline btn--sm"
+                  onClick={addTableColumn}
+                  disabled={headers.length >= 12}
+                >
+                  + Columna
+                </button>
+              </div>
+              {headers.map((header, columnIndex) => (
+                <div className="table-editor__header" key={`header-${columnIndex}`}>
+                  <input
+                    className="input input--sm"
+                    aria-label={`Encabezado de columna ${columnIndex + 1}`}
+                    value={header}
+                    onChange={(event) =>
+                      setProps({
+                        headers: headers.map((item, index) =>
+                          index === columnIndex ? event.target.value : item
+                        ),
+                      })
+                    }
+                  />
+                  <button
+                    type="button"
+                    className="icon-btn icon-btn--danger"
+                    title="Quitar columna"
+                    aria-label={`Quitar columna ${columnIndex + 1}`}
+                    disabled={headers.length <= 1}
+                    onClick={() => removeTableColumn(columnIndex)}
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+
+              <strong className="table-editor__rows-title">Contenido de las celdas</strong>
+              {rows.map((row, rowIndex) => (
+                <div className="table-editor__row" key={`row-${rowIndex}`}>
+                  <div className="table-editor__row-title">
+                    <span>Fila {rowIndex + 1}</span>
+                    <button
+                      type="button"
+                      className="icon-btn icon-btn--danger"
+                      title="Quitar fila"
+                      aria-label={`Quitar fila ${rowIndex + 1}`}
+                      onClick={() => setProps({ rows: rows.filter((_, index) => index !== rowIndex) })}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  {headers.map((_, cellIndex) => {
+                    const cell = row[cellIndex] ?? {};
+                    return (
+                      <div className="table-editor__cell" key={cell.id || cellIndex}>
+                        <label>Fila {rowIndex + 1} · {headers[cellIndex] || `Columna ${cellIndex + 1}`}</label>
+                        <textarea
+                          className="input"
+                          rows={2}
+                          value={cell.text || ''}
+                          onChange={(event) =>
+                            updateTableCell(rowIndex, cellIndex, { text: event.target.value })
+                          }
+                        />
+                        {cell.imageUrl && (
+                          <div className="table-editor__image">
+                            <img src={cell.imageUrl} alt={cell.imageAlt || ''} />
+                            <button
+                              type="button"
+                              className="btn btn--ghost btn--sm"
+                              onClick={() =>
+                                updateTableCell(rowIndex, cellIndex, { imageUrl: '', imageAlt: '' })
+                              }
+                            >
+                              Quitar imagen
+                            </button>
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          className="btn btn--outline btn--sm"
+                          onClick={() =>
+                            onPickMedia?.((media) =>
+                              updateTableCell(rowIndex, cellIndex, {
+                                imageUrl: media.public_url,
+                                imageAlt: media.alt_text || '',
+                              })
+                            )
+                          }
+                        >
+                          {cell.imageUrl ? 'Cambiar imagen' : '+ Añadir imagen'}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
+              <button
+                type="button"
+                className="btn btn--outline btn--sm"
+                onClick={addTableRow}
+                disabled={rows.length >= 100}
+              >
+                + Añadir fila
+              </button>
+              <p className="table-editor__hint">
+                También puedes arrastrar bloques desde la paleta directamente a una celda.
+              </p>
+            </div>
+
+            <div className="grid-2">
+              <Field label="Grosor del borde (px)">
+                <input
+                  type="number"
+                  min="0"
+                  max="8"
+                  className="input"
+                  value={props.borderWidth ?? 1}
+                  onChange={(event) =>
+                    setProps({ borderWidth: Math.min(8, Math.max(0, Number(event.target.value) || 0)) })
+                  }
+                />
+              </Field>
+              <Field label="Relleno de celda (px)">
+                <input
+                  type="number"
+                  min="0"
+                  max="48"
+                  className="input"
+                  value={props.cellPadding ?? 10}
+                  onChange={(event) =>
+                    setProps({ cellPadding: Math.min(48, Math.max(0, Number(event.target.value) || 0)) })
+                  }
+                />
+              </Field>
+            </div>
+            <Field label="Color del borde">
+              <ColorControl
+                value={props.borderColor || '#d1d5db'}
+                onChange={(borderColor) => setProps({ borderColor })}
+                defaultColor="#d1d5db"
+              />
+            </Field>
+            <div className="grid-2">
+              <Field label="Fondo del encabezado">
+                <ColorControl
+                  value={props.headerBackground || '#f3f4f6'}
+                  onChange={(headerBackground) => setProps({ headerBackground })}
+                  defaultColor="#f3f4f6"
+                />
+              </Field>
+              <Field label="Fondo de celdas">
+                <ColorControl
+                  value={props.cellBackground || '#ffffff'}
+                  onChange={(cellBackground) => setProps({ cellBackground })}
+                  defaultColor="#ffffff"
+                />
+              </Field>
+            </div>
+            <Field label="Alineación del contenido">
+              <select
+                className="input"
+                value={props.align || 'left'}
+                onChange={(event) => setProps({ align: event.target.value })}
+              >
+                <option value="left">Izquierda</option>
+                <option value="center">Centrado</option>
+                <option value="right">Derecha</option>
+              </select>
+            </Field>
+            <Switch
+              checked={props.zebra !== false}
+              onChange={(zebra) => setProps({ zebra })}
+              label="Alternar color de filas"
+            />
+          </>
+        )}
+
+        {block.type === 'divider' && (
+          <>
+            <Field label="Diseño del separador">
+              <select
+                className="input"
+                value={props.design || 'line'}
+                onChange={(event) => setProps({ design: event.target.value })}
+              >
+                <option value="line">Línea</option>
+                <option value="wave">Onda</option>
+                <option value="dots">Puntos</option>
+                <option value="zigzag">Zigzag</option>
+                <option value="gradient">Degradado</option>
+              </select>
+            </Field>
+            {(!props.design || props.design === 'line') && (
+              <Field label="Estilo de línea">
+              <select
+                className="input"
+                value={props.style || 'solid'}
+                onChange={(event) => setProps({ style: event.target.value })}
+              >
+                <option value="solid">Continua</option>
+                <option value="dashed">Discontinua</option>
+                <option value="dotted">Punteada</option>
+                <option value="double">Doble</option>
+              </select>
+              </Field>
+            )}
+            <Field label="Color">
+              <ColorControl
+                value={props.color || '#d1d5db'}
+                onChange={(color) => setProps({ color })}
+                defaultColor="#d1d5db"
+              />
+            </Field>
+            <div className="grid-2">
+              <Field label={`Ancho: ${Math.min(100, Math.max(10, Number(props.width) || 100))}%`}>
+                <input
+                  type="range"
+                  min="10"
+                  max="100"
+                  value={Math.min(100, Math.max(10, Number(props.width) || 100))}
+                  onChange={(event) => setProps({ width: Number(event.target.value) })}
+                />
+              </Field>
+              <Field label="Grosor (px)">
+                <input
+                  type="number"
+                  min="1"
+                  max="12"
+                  className="input"
+                  value={props.thickness ?? 1}
+                  onChange={(event) => setProps({ thickness: Number(event.target.value) })}
+                />
+              </Field>
+              <Field label="Separación vertical (px)">
+                <input
+                  type="number"
+                  min="0"
+                  max="120"
+                  className="input"
+                  value={props.spacing ?? 16}
+                  onChange={(event) => setProps({ spacing: Number(event.target.value) })}
+                />
+              </Field>
+            </div>
+          </>
+        )}
+
+        {block.type === 'floatingActions' && (
+          <>
+            <Field label="Posición en pantalla">
+              <select
+                className="input"
+                value={props.position || 'right-bottom'}
+                onChange={(event) => setProps({ position: event.target.value })}
+              >
+                <option value="left-top">Arriba a la izquierda</option>
+                <option value="center-top">Arriba al centro</option>
+                <option value="right-top">Arriba a la derecha</option>
+                <option value="left-center">Centro a la izquierda</option>
+                <option value="right-center">Centro a la derecha</option>
+                <option value="left-bottom">Abajo a la izquierda</option>
+                <option value="center-bottom">Abajo al centro</option>
+                <option value="right-bottom">Abajo a la derecha</option>
+                <option value="custom">Ubicación exacta</option>
+              </select>
+            </Field>
+            {props.position === 'custom' && (
+              <div className="grid-2">
+                <Field label={`Posición horizontal: ${Math.min(98, Math.max(2, Number(props.customXPercent) || 50))}%`}>
+                  <input
+                    type="range"
+                    min="2"
+                    max="98"
+                    value={Math.min(98, Math.max(2, Number(props.customXPercent) || 50))}
+                    onChange={(event) => setProps({ customXPercent: Number(event.target.value) })}
+                  />
+                </Field>
+                <Field label={`Posición vertical: ${Math.min(98, Math.max(2, Number(props.customYPercent) || 50))}%`}>
+                  <input
+                    type="range"
+                    min="2"
+                    max="98"
+                    value={Math.min(98, Math.max(2, Number(props.customYPercent) || 50))}
+                    onChange={(event) => setProps({ customYPercent: Number(event.target.value) })}
+                  />
+                </Field>
+              </div>
+            )}
+            <Field label="Disposición">
+              <select
+                className="input"
+                value={props.direction || 'vertical'}
+                onChange={(event) => setProps({ direction: event.target.value })}
+              >
+                <option value="vertical">Vertical</option>
+                <option value="horizontal">Horizontal</option>
+              </select>
+            </Field>
+            <div className="floating-actions-editor">
+              {floatingItems.map((item) => {
+                const isSocial = ['facebook', 'x', 'instagram'].includes(item.type);
+                const inputType = item.type === 'email' ? 'email' : isSocial ? 'url' : 'tel';
+                return (
+                  <div className="floating-actions-editor__item" key={item.id}>
+                    <div className="floating-actions-editor__head">
+                      <strong>{item.label || item.type}</strong>
+                      <button
+                        type="button"
+                        className="icon-btn icon-btn--danger"
+                        title="Quitar acción"
+                        onClick={() =>
+                          setProps({ items: floatingItems.filter((action) => action.id !== item.id) })
+                        }
+                      >
+                        ✕
+                      </button>
+                    </div>
+                    <Field label="Tipo">
+                      <select
+                        className="input"
+                        value={item.type}
+                        onChange={(event) => {
+                          const type = event.target.value;
+                          const label = FLOATING_ACTION_TYPES.find(([value]) => value === type)?.[1] ?? '';
+                          updateFloatingAction(item.id, { type, label, value: '' });
+                        }}
+                      >
+                        {FLOATING_ACTION_TYPES.map(([value, label]) => (
+                          <option value={value} key={value}>{label}</option>
+                        ))}
+                      </select>
+                    </Field>
+                    <Field label="Texto del botón">
+                      <input
+                        className="input"
+                        value={item.label || ''}
+                        maxLength={80}
+                        onChange={(event) => updateFloatingAction(item.id, { label: event.target.value })}
+                      />
+                    </Field>
+                    <Field label={isSocial ? 'URL del perfil' : item.type === 'email' ? 'Correo' : 'Teléfono'}>
+                      <input
+                        type={inputType}
+                        className="input"
+                        placeholder={
+                          item.type === 'whatsapp' || item.type === 'phone'
+                            ? '+521234567890'
+                            : item.type === 'email'
+                              ? 'hola@ejemplo.com'
+                              : 'https://…'
+                        }
+                        value={item.value || ''}
+                        onChange={(event) => updateFloatingAction(item.id, { value: event.target.value })}
+                      />
+                    </Field>
+                    <Switch
+                      checked={item.enabled !== false}
+                      onChange={(enabled) => updateFloatingAction(item.id, { enabled })}
+                      label="Mostrar botón"
+                    />
+                  </div>
+                );
+              })}
+            </div>
+            <div className="floating-actions-editor__add">
+              {FLOATING_ACTION_TYPES.map(([type, label]) => (
+                <button
+                  type="button"
+                  className="btn btn--outline btn--sm"
+                  key={type}
+                  onClick={() => addFloatingAction(type)}
+                  disabled={floatingItems.length >= 12}
+                >
+                  + {label}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
         <hr className="separator" />
         <h4 className="inspector__section-title">Estilo del bloque</h4>
         <Field label="Color de fondo">
@@ -797,6 +1407,19 @@ export default function Inspector({
             />
           </Field>
         </div>
+        <Field label="Separación inferior (px)" help="Usa 0 para juntar este bloque con el siguiente.">
+          <input
+            type="number"
+            min="0"
+            max="160"
+            className="input"
+            value={style.spacing ?? ''}
+            placeholder="Predeterminada"
+            onChange={(event) =>
+              setStyle({ spacing: event.target.value === '' ? null : Number(event.target.value) })
+            }
+          />
+        </Field>
       </div>
 
       <div className="inspector__footer">

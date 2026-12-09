@@ -11,8 +11,9 @@ const COMMANDS = [
  * Para producción se puede sustituir por TipTap sin cambiar el contrato
  * (value: html, onChange: (html) => void).
  */
-export default function RichText({ value = '', onChange }) {
+export default function RichText({ value = '', onChange, style }) {
   const editorRef = useRef(null);
+  const selectionRef = useRef(null);
 
   useEffect(() => {
     const editor = editorRef.current;
@@ -22,10 +23,25 @@ export default function RichText({ value = '', onChange }) {
     }
   }, [value]);
 
+  const storeSelection = () => {
+    const editor = editorRef.current;
+    const selection = window.getSelection();
+    if (editor && selection?.rangeCount && editor.contains(selection.anchorNode)) {
+      selectionRef.current = selection.getRangeAt(0).cloneRange();
+    }
+  };
+
   const exec = (command, argument = null) => {
-    editorRef.current?.focus();
+    const editor = editorRef.current;
+    editor?.focus();
+    if (command === 'foreColor' && editor && selectionRef.current) {
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(selectionRef.current);
+    }
     document.execCommand(command, false, argument);
-    onChange?.(editorRef.current?.innerHTML ?? '');
+    selectionRef.current = null;
+    onChange?.(editor?.innerHTML ?? '');
   };
 
   const addLink = () => {
@@ -34,7 +50,7 @@ export default function RichText({ value = '', onChange }) {
   };
 
   return (
-    <div className="rich-text">
+    <div className="rich-text" style={style}>
       <div className="rich-text__toolbar">
         {COMMANDS.map((item) => (
           <button
@@ -51,7 +67,15 @@ export default function RichText({ value = '', onChange }) {
         <span className="rich-text__divider" />
         <button
           type="button"
-          title="Título"
+          title="Título 1"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => exec('formatBlock', 'h1')}
+        >
+          H1
+        </button>
+        <button
+          type="button"
+          title="Título 2"
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => exec('formatBlock', 'h2')}
         >
@@ -110,6 +134,19 @@ export default function RichText({ value = '', onChange }) {
         >
           ✕
         </button>
+        <label
+          className="rich-text__color"
+          title="Color del texto seleccionado"
+          onPointerDown={storeSelection}
+        >
+          A
+          <input
+            type="color"
+            aria-label="Color del texto seleccionado"
+            defaultValue="#111827"
+            onChange={(event) => exec('foreColor', event.target.value)}
+          />
+        </label>
       </div>
 
       <div
@@ -118,6 +155,8 @@ export default function RichText({ value = '', onChange }) {
         contentEditable
         suppressContentEditableWarning
         onInput={() => onChange?.(editorRef.current?.innerHTML ?? '')}
+        onKeyUp={storeSelection}
+        onMouseUp={storeSelection}
         onBlur={() => onChange?.(editorRef.current?.innerHTML ?? '')}
         data-placeholder="Escribe tu texto…"
       />

@@ -62,6 +62,12 @@ const mediaRoot = path.isAbsolute(mediaRootRaw)
   : path.resolve(ROOT_DIR, mediaRootRaw);
 
 const allowedImageTypes = list('ALLOWED_IMAGE_TYPES', ['image/jpeg', 'image/png', 'image/webp']);
+export const FONT_MIME_FORMATS = Object.freeze({
+  'font/woff2': 'woff2',
+  'font/woff': 'woff',
+  'font/ttf': 'truetype',
+  'font/otf': 'opentype',
+});
 
 export const config = Object.freeze({
   nodeEnv,
@@ -95,7 +101,9 @@ export const config = Object.freeze({
     thumbnailWidth: int('THUMBNAIL_WIDTH', 480),
     thumbnailQuality: int('THUMBNAIL_QUALITY', 80),
     allowedImageTypes: Object.freeze(allowedImageTypes),
-    allowedTypes: Object.freeze(list('ALLOWED_MEDIA_TYPES', allowedImageTypes)),
+    allowedTypes: Object.freeze([
+      ...new Set([...list('ALLOWED_MEDIA_TYPES', allowedImageTypes), ...Object.keys(FONT_MIME_FORMATS)]),
+    ]),
   }),
 
   forms: Object.freeze({

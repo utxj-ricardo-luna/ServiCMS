@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { TextDecoder } from 'node:util';
 import multer from 'multer';
 import { fileTypeFromBuffer, fileTypeFromFile } from 'file-type';
-import { config } from '../config/env.js';
+import { config, FONT_MIME_FORMATS } from '../config/env.js';
 import { ApiError } from '../utils/http.js';
 
 const MIME_EXTENSION = {
@@ -13,6 +13,10 @@ const MIME_EXTENSION = {
   'image/webp': '.webp',
   'image/gif': '.gif',
   'image/avif': '.avif',
+  'font/woff2': '.woff2',
+  'font/woff': '.woff',
+  'font/ttf': '.ttf',
+  'font/otf': '.otf',
   'application/pdf': '.pdf',
   'text/plain': '.txt',
   'text/csv': '.csv',
@@ -48,6 +52,46 @@ const MIME_ALIASES = {
   'audio/wav': new Set(['audio/vnd.wave', 'audio/wave', 'audio/x-wav']),
 };
 
+async function readFileHeader(file, length) {
+  if (file.buffer) return file.buffer.subarray(0, length);
+  const handle = await fs.promises.open(file.path, 'r');
+  try {
+    const header = Buffer.alloc(length);
+    const { bytesRead } = await handle.read(header, 0, length, 0);
+    return header.subarray(0, bytesRead);
+  } finally {
+    await handle.close();
+  }
+}
+
+async function hasValidFontSignature(file) {
+  const header = await readFileHeader(file, 48);
+  const fileSize = Number(file.size ?? file.buffer?.length ?? 0);
+  if (header.length < 12) return false;
+  const signature = header.toString('ascii', 0, 4);
+
+  if (signature === 'wOF2' || signature === 'wOFF') {
+    const minimumLength = signature === 'wOF2' ? 48 : 44;
+    return (
+      file.mimetype === (signature === 'wOF2' ? 'font/woff2' : 'font/woff') &&
+      header.length >= minimumLength &&
+      header.readUInt32BE(8) === fileSize &&
+      header.readUInt16BE(12) > 0 &&
+      header.readUInt16BE(14) === 0
+    );
+  }
+
+  const scaler = header.subarray(0, 4);
+  const tableCount = header.readUInt16BE(4);
+  const tableDirectoryEnd = 12 + tableCount * 16;
+  if (tableCount === 0 || tableDirectoryEnd > fileSize) return false;
+  if (signature === 'OTTO') return file.mimetype === 'font/otf';
+  return (
+    file.mimetype === 'font/ttf' &&
+    (scaler.equals(Buffer.from([0, 1, 0, 0])) || scaler.toString('ascii') === 'true')
+  );
+}
+
 async function isUtf8Text(file) {
   const decoder = new TextDecoder('utf-8', { fatal: true });
   try {
@@ -77,6 +121,15 @@ export async function validateUploadedFile(file) {
   if (TEXT_MIMES.has(file.mimetype)) {
     if (await isUtf8Text(file)) return;
     throw new ApiError(415, 'El contenido del archivo no coincide con su tipo declarado');
+  }
+
+  if (Object.hasOwn(FONT_MIME_FORMATS, file.mimetype)) {
+    const fileSize = Number(file.size ?? file.buffer?.length ?? 0);
+    if (fileSize > 10 * 1024 * 1024) {
+      throw new ApiError(413, 'Las tipografías no pueden superar 10 MB');
+    }
+    if (await hasValidFontSignature(file)) return;
+    throw new ApiError(415, 'El contenido del archivo no coincide con su formato de tipografía');
   }
 
   const detected = file.path

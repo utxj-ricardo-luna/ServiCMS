@@ -41,3 +41,29 @@ test('accepts UTF-8 HTML text only as a text file', async () => {
     })
   );
 });
+
+test('validates local font formats by their file signatures', async () => {
+  const woff2 = Buffer.alloc(48);
+  woff2.write('wOF2', 0);
+  woff2.writeUInt32BE(woff2.length, 8);
+  woff2.writeUInt16BE(1, 12);
+
+  const ttf = Buffer.alloc(28);
+  ttf.set([0, 1, 0, 0]);
+  ttf.writeUInt16BE(1, 4);
+
+  await assert.doesNotReject(
+    validateUploadedFile({ mimetype: 'font/woff2', size: woff2.length, buffer: woff2 })
+  );
+  await assert.doesNotReject(
+    validateUploadedFile({ mimetype: 'font/ttf', size: ttf.length, buffer: ttf })
+  );
+  await assert.rejects(
+    validateUploadedFile({
+      mimetype: 'font/woff2',
+      size: 12,
+      buffer: Buffer.from('not a font file'),
+    }),
+    (error) => error.status === 415
+  );
+});

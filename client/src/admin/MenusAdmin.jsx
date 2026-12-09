@@ -263,13 +263,16 @@ const PREVIEW_FALLBACK_ITEMS = [
 
 function MenuDesignSettings({ settings, items = [], location, onChange }) {
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [backgroundPickerOpen, setBackgroundPickerOpen] = useState(false);
   const logo = { ...DEFAULT_MENU_LOGO, ...(settings.logo ?? {}) };
   const styles = { ...DEFAULT_MENU_STYLES, ...(settings.styles ?? {}) };
+  const topbar = settings.topbar ?? {};
   const previewItems = (items.length > 0 ? items : PREVIEW_FALLBACK_ITEMS).slice(0, 5);
 
   const patch = (patchValue) => onChange({ ...settings, ...patchValue });
   const patchLogo = (patchValue) => patch({ logo: { ...logo, ...patchValue } });
   const patchStyle = (patchValue) => patch({ styles: { ...styles, ...patchValue } });
+  const patchTopbar = (patchValue) => patch({ topbar: { ...topbar, ...patchValue } });
 
   return (
     <details className="menu-design" open>
@@ -393,6 +396,13 @@ function MenuDesignSettings({ settings, items = [], location, onChange }) {
         </Field>
 
         <h4 className="inspector__section-title">Colores</h4>
+        {location === 'header' && (
+          <Switch
+            checked={styles.barBackground === 'transparent'}
+            onChange={(transparent) => patchStyle({ barBackground: transparent ? 'transparent' : '' })}
+            label="Barra de menú transparente"
+          />
+        )}
         <div className="grid-2">
           {COLOR_FIELDS.map(([key, label, placeholder]) => (
             <ColorControl
@@ -408,6 +418,37 @@ function MenuDesignSettings({ settings, items = [], location, onChange }) {
           Los colores afectan a la barra, al contenedor y a las opciones del menú. Pulsa <strong>Auto</strong> para
           volver al estilo del tema.
         </p>
+
+        <h4 className="inspector__section-title">Imagen de fondo de la barra</h4>
+        <div className="media-field">
+          {styles.barBackgroundImageUrl ? (
+            <div className="media-field__preview">
+              <img src={styles.barBackgroundImageUrl} alt="Fondo de la barra" />
+              <button
+                type="button"
+                className="btn btn--outline btn--sm"
+                onClick={() => setBackgroundPickerOpen(true)}
+              >
+                Cambiar
+              </button>
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => patchStyle({ barBackgroundImageUrl: '', barBackgroundMediaId: null })}
+              >
+                Quitar
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="media-field__empty"
+              onClick={() => setBackgroundPickerOpen(true)}
+            >
+              🖼️ Seleccionar imagen de fondo
+            </button>
+          )}
+        </div>
       </div>
 
       <MediaPicker
@@ -421,6 +462,94 @@ function MenuDesignSettings({ settings, items = [], location, onChange }) {
           })
         }
       />
+      <MediaPicker
+        open={backgroundPickerOpen}
+        onClose={() => setBackgroundPickerOpen(false)}
+        onSelect={(media) =>
+          patchStyle({
+            barBackgroundImageUrl: media.public_url,
+            barBackgroundMediaId: media.id,
+          })
+        }
+      />
+
+      {location === 'header' && (
+        <div className="menu-design__body menu-topbar-settings">
+          <h4 className="inspector__section-title">Barra superior de contacto</h4>
+          <Switch
+            checked={topbar.enabled === true}
+            onChange={(enabled) => patchTopbar({ enabled })}
+            label="Mostrar barra superior"
+          />
+          {topbar.enabled === true && (
+            <>
+              <Field label="Ubicación o mensaje">
+                <input
+                  className="input"
+                  maxLength={180}
+                  placeholder="Dirección, horario o mensaje breve"
+                  value={topbar.location ?? ''}
+                  onChange={(event) => patchTopbar({ location: event.target.value })}
+                />
+              </Field>
+              <Field label="Enlace de ubicación (opcional)">
+                <input
+                  className="input"
+                  type="url"
+                  placeholder="https://maps.google.com/…"
+                  value={topbar.locationUrl ?? ''}
+                  onChange={(event) => patchTopbar({ locationUrl: event.target.value })}
+                />
+              </Field>
+              <div className="grid-2">
+                <Field label="Teléfono">
+                  <input
+                    className="input"
+                    type="tel"
+                    value={topbar.phone ?? ''}
+                    onChange={(event) => patchTopbar({ phone: event.target.value })}
+                  />
+                </Field>
+                <Field label="Correo">
+                  <input
+                    className="input"
+                    type="email"
+                    value={topbar.email ?? ''}
+                    onChange={(event) => patchTopbar({ email: event.target.value })}
+                  />
+                </Field>
+                <Field label="WhatsApp (número internacional)">
+                  <input
+                    className="input"
+                    type="tel"
+                    placeholder="+521234567890"
+                    value={topbar.whatsapp ?? ''}
+                    onChange={(event) => patchTopbar({ whatsapp: event.target.value })}
+                  />
+                </Field>
+              </div>
+              <h5>Redes sociales</h5>
+              <div className="grid-2">
+                {[
+                  ['facebook', 'Facebook'],
+                  ['instagram', 'Instagram'],
+                  ['x', 'X'],
+                ].map(([key, label]) => (
+                  <Field label={label} key={key}>
+                    <input
+                      className="input"
+                      type="url"
+                      placeholder="https://…"
+                      value={topbar[key] ?? ''}
+                      onChange={(event) => patchTopbar({ [key]: event.target.value })}
+                    />
+                  </Field>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
     </details>
   );
 }

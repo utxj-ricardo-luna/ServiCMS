@@ -137,6 +137,7 @@ router.get(
           tagline: site.site_tagline ?? '',
           logo_url: site.logo_url ?? null,
           footer_text: site.footer_text ?? '',
+          footer_design: site.footer_design ?? null,
           theme: site.theme ?? null,
         },
         menus,

@@ -3,15 +3,23 @@ import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { BLOCK_DEFS } from './blockRegistry.js';
-import { blockFrameStyle, imageWidthStyle } from './blockStyle.js';
-import { slideContainerId } from './blockTree.js';
+import { blockFrameStyle, blockSpacingStyle, imageWidthStyle } from './blockStyle.js';
+import { slideContainerId, tableCellContainerId } from './blockTree.js';
+import { fontFamilyCss } from '../lib/siteTheme.js';
+import Divider from './Divider.jsx';
+
+const TEXT_ANIMATIONS = new Set(['fade', 'fade-up', 'slide-left', 'zoom']);
+
+function animationClass(animation) {
+  return TEXT_ANIMATIONS.has(animation) ? `text-animation text-animation--${animation}` : '';
+}
 
 function TextPreview({ props }) {
   const html = DOMPurify.sanitize(props.html || '', { USE_PROFILES: { html: true } });
   return (
     <div
-      className={`block-text block-text--${props.align || 'left'} block-text--${props.size || 'md'}`}
-      style={props.color ? { color: props.color } : undefined}
+      className={`block-text block-text--${props.align || 'left'} block-text--${props.size || 'md'} ${animationClass(props.animation)}`}
+      style={{ fontFamily: fontFamilyCss(props.fontFamily || 'site') }}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
@@ -94,6 +102,7 @@ function SlideContentZone({
   const blocks = item.blocks ?? [];
   const align = props.overlayTextAlign || 'left';
   const position = props.overlayTextPosition || 'bottom';
+  const fontFamily = fontFamilyCss(props.overlayFontFamily || 'system');
   const { setNodeRef, isOver } = useDroppable({
     id: `container:${containerId}`,
     data: { type: 'container', containerId, depth: containerDepth + 1 },
@@ -111,9 +120,24 @@ function SlideContentZone({
       <img className="preview-slider__background" src={item.url} alt="" draggable={false} />
       <div
         className={`block-slider__content block-slider__content--position-${position} block-slider__content--align-${align} block-slider__content--${props.overlayTextSize || 'md'} preview-slider__content`}
+        style={{ fontFamily }}
       >
-        {item.heading && <strong>{item.heading}</strong>}
-        {(item.text || item.caption) && <span>{item.text || item.caption}</span>}
+        {item.heading && (
+          <strong
+            className={animationClass(props.overlayHeadingAnimation)}
+            style={{ fontSize: `${Math.min(64, Math.max(14, Number(props.overlayHeadingSize) || 36))}px` }}
+          >
+            {item.heading}
+          </strong>
+        )}
+        {(item.text || item.caption) && (
+          <span
+            className={animationClass(props.overlayBodyAnimation)}
+            style={{ fontSize: `${Math.min(40, Math.max(10, Number(props.overlayBodySize) || 18))}px` }}
+          >
+            {item.text || item.caption}
+          </span>
+        )}
         {item.buttonLabel && <span className="block-slider__content-button">{item.buttonLabel}</span>}
         <SortableContext
           items={blocks.map((block) => block.id)}
@@ -142,7 +166,67 @@ function SlideContentZone({
   );
 }
 
-function TablePreview({ props }) {
+function TableCellZone({
+  tableId,
+  cell,
+  rowIndex,
+  cellIndex,
+  border,
+  align,
+  padding,
+  containerDepth,
+  selectedId,
+  onSelect,
+  onDuplicate,
+  onDelete,
+}) {
+  const containerId = tableCellContainerId(tableId, cell, rowIndex, cellIndex);
+  const blocks = cell.blocks ?? [];
+  const { setNodeRef, isOver } = useDroppable({
+    id: `container:${containerId}`,
+    data: { type: 'container', containerId, depth: containerDepth + 1 },
+  });
+
+  return (
+    <td
+      ref={setNodeRef}
+      className={`preview-table__cell ${isOver ? 'is-over' : ''}`}
+      style={{ border, textAlign: align, padding }}
+    >
+      {cell.imageUrl && <img src={cell.imageUrl} alt={cell.imageAlt || ''} draggable={false} />}
+      {cell.text || ''}
+      <SortableContext items={blocks.map((block) => block.id)} strategy={verticalListSortingStrategy}>
+        <div className="preview-table__blocks">
+          {blocks.map((block) => (
+            <SortableBlock
+              key={block.id}
+              block={block}
+              containerId={containerId}
+              containerDepth={containerDepth + 1}
+              selectedId={selectedId}
+              onSelect={onSelect}
+              onDuplicate={onDuplicate}
+              onDelete={onDelete}
+            />
+          ))}
+        </div>
+      </SortableContext>
+      {blocks.length === 0 && !cell.imageUrl && !cell.text && (
+        <span className="preview-table__empty">Arrastra bloques aquí</span>
+      )}
+    </td>
+  );
+}
+
+function TablePreview({
+  block,
+  props,
+  containerDepth,
+  selectedId,
+  onSelect,
+  onDuplicate,
+  onDelete,
+}) {
   const headers = props.headers ?? [];
   const rows = props.rows ?? [];
   const border = `${Math.max(0, Number(props.borderWidth) || 0)}px solid ${props.borderColor || '#d1d5db'}`;
@@ -150,18 +234,20 @@ function TablePreview({ props }) {
     <div className="preview-table">
       {props.caption && <p className="preview-table__caption">{props.caption}</p>}
       <table style={{ borderColor: props.borderColor || '#d1d5db' }}>
-        <thead>
-          <tr style={{ background: props.headerBackground || '#f3f4f6' }}>
-            {headers.map((header, index) => (
-              <th
-                key={index}
-                style={{ border, textAlign: props.headerAlign || props.align || 'left', padding: Number(props.cellPadding) || 10 }}
-              >
-                {header || `Columna ${index + 1}`}
-              </th>
-            ))}
-          </tr>
-        </thead>
+        {props.showHeader !== false && (
+          <thead>
+            <tr style={{ background: props.headerBackground || '#f3f4f6' }}>
+              {headers.map((header, index) => (
+                <th
+                  key={index}
+                  style={{ border, textAlign: props.headerAlign || props.align || 'left', padding: Number(props.cellPadding) || 10 }}
+                >
+                  {header || `Columna ${index + 1}`}
+                </th>
+              ))}
+            </tr>
+          </thead>
+        )}
         <tbody>
           {rows.map((row, rowIndex) => (
             <tr
@@ -174,13 +260,21 @@ function TablePreview({ props }) {
               {headers.map((_, cellIndex) => {
                 const cell = row[cellIndex] ?? {};
                 return (
-                  <td
-                    key={cellIndex}
-                    style={{ border, textAlign: props.align || 'left', padding: Number(props.cellPadding) || 10 }}
-                  >
-                    {cell.imageUrl && <img src={cell.imageUrl} alt={cell.imageAlt || ''} draggable={false} />}
-                    {cell.text || ''}
-                  </td>
+                    <TableCellZone
+                      key={cell.id || cellIndex}
+                      tableId={block.id}
+                      cell={cell}
+                      rowIndex={rowIndex}
+                      cellIndex={cellIndex}
+                      border={border}
+                      align={props.align || 'left'}
+                      padding={Number(props.cellPadding) || 10}
+                      containerDepth={containerDepth}
+                      selectedId={selectedId}
+                      onSelect={onSelect}
+                      onDuplicate={onDuplicate}
+                      onDelete={onDelete}
+                    />
                 );
               })}
             </tr>
@@ -227,6 +321,22 @@ function CategoryPreview({ props }) {
   );
 }
 
+function FloatingActionsPreview({ props }) {
+  const icons = { email: '✉', whatsapp: '◉', phone: '☎', facebook: 'f', x: '𝕏', instagram: '◎' };
+  const items = (props.items ?? []).filter((item) => item.enabled !== false && item.value);
+  return (
+    <div className="floating-actions-preview">
+      {items.length > 0
+        ? items.map((item, index) => (
+            <span className="floating-actions-preview__item" key={item.id || index}>
+              {icons[item.type] || '↗'} {item.label || item.type}
+            </span>
+          ))
+        : <span className="block-placeholder">Configura acciones de contacto para mostrarlas aquí.</span>}
+    </div>
+  );
+}
+
 function BlockPreview({ block, selectedId, onSelect, onDuplicate, onDelete, containerDepth = 0 }) {
   const props = block.props ?? {};
 
@@ -241,11 +351,16 @@ function BlockPreview({ block, selectedId, onSelect, onDuplicate, onDelete, cont
       return <MediaPreview type="audio" props={props} />;
     case 'button':
       return (
-        <div className={`block-button block-button--${props.align || 'left'}`}>
+        <div className={`block-button block-button--${props.align || 'left'} block-button--vertical-${props.verticalAlign || 'top'}`}>
           <span
             className={`btn btn--${props.variant || 'primary'}`}
             style={{ backgroundColor: props.backgroundColor || undefined, color: props.textColor || undefined }}
           >
+            {props.iconUrl ? (
+              <img className="block-button__icon-image" src={props.iconUrl} alt={props.iconAlt || ''} />
+            ) : props.iconName ? (
+              <span className="material-symbols-outlined" aria-hidden="true">{props.iconName}</span>
+            ) : null}
             {props.label || 'Botón'}
           </span>
         </div>
@@ -265,8 +380,22 @@ function BlockPreview({ block, selectedId, onSelect, onDuplicate, onDelete, cont
       return <GalleryPreview props={props} />;
     case 'category':
       return <CategoryPreview props={props} />;
+    case 'divider':
+      return <Divider props={props} preview />;
+    case 'floatingActions':
+      return <FloatingActionsPreview props={props} />;
     case 'table':
-      return <TablePreview props={props} />;
+      return (
+        <TablePreview
+          block={block}
+          props={props}
+          containerDepth={containerDepth}
+          selectedId={selectedId}
+          onSelect={onSelect}
+          onDuplicate={onDuplicate}
+          onDelete={onDelete}
+        />
+      );
     case 'form':
       return <div className="block-placeholder block-placeholder--form">✉ Formulario {props.formId ? 'vinculado' : 'sin vincular'}</div>;
     case 'columns':
@@ -356,8 +485,12 @@ function SortableBlock({
   return (
     <div
       ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`block-node ${selected ? 'is-selected' : ''} ${isDragging ? 'is-dragging' : ''}`}
+      className={`block-node ${block.type === 'button' ? 'block-node--button' : ''} ${selected ? 'is-selected' : ''} ${isDragging ? 'is-dragging' : ''}`}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+        ...blockSpacingStyle(block.style),
+      }}
       onMouseDown={(event) => {
         event.stopPropagation();
         onSelect(block.id);

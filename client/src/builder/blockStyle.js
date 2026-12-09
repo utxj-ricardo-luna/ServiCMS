@@ -3,6 +3,7 @@ export function normalizeBlockStyle(style = {}) {
   const source = style && typeof style === 'object' ? style : {};
   const radius = Number(source.radius);
   const padding = Number(source.padding);
+  const spacing = Number(source.spacing);
   return {
     radius:
       source.radius === '' || source.radius === null || source.radius === undefined || !Number.isFinite(radius)
@@ -12,6 +13,10 @@ export function normalizeBlockStyle(style = {}) {
       source.padding === '' || source.padding === null || source.padding === undefined || !Number.isFinite(padding)
         ? null
         : Math.min(160, Math.max(0, Math.round(padding))),
+    spacing:
+      source.spacing === '' || source.spacing === null || source.spacing === undefined || !Number.isFinite(spacing)
+        ? null
+        : Math.min(160, Math.max(0, Math.round(spacing))),
     background: String(source.background ?? '').trim(),
     backgroundImageUrl: String(source.backgroundImageUrl ?? '').trim(),
   };
@@ -35,6 +40,11 @@ export function blockFrameStyle(style = {}) {
   }
   if (normalized.padding !== null) frame.padding = `${normalized.padding}px`;
   return Object.keys(frame).length > 0 ? frame : undefined;
+}
+
+export function blockSpacingStyle(style = {}) {
+  const { spacing } = normalizeBlockStyle(style);
+  return spacing === null ? undefined : { marginBottom: `${spacing}px` };
 }
 
 export function imageWidthStyle(props = {}) {

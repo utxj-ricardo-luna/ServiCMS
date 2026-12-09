@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { useDebouncedValue } from '../lib/hooks.js';
 import { formatBytes } from '../lib/format.js';
@@ -16,30 +16,78 @@ export default function MediaPicker({
   type = 'image',
 }) {
   const [items, setItems] = useState([]);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebouncedValue(search, 300);
+  const requestIdRef = useRef(0);
+  const loadMoreControllerRef = useRef(null);
 
   useEffect(() => {
     if (!open) return undefined;
     const controller = new AbortController();
+    const requestId = ++requestIdRef.current;
+    loadMoreControllerRef.current?.abort();
+    loadMoreControllerRef.current = null;
+    setItems([]);
+    setTotal(0);
     setLoading(true);
+    setLoadingMore(false);
     setError('');
 
-    const query = new URLSearchParams({ limit: '60', type });
+    const query = new URLSearchParams({ limit: '60', offset: '0', type });
     if (debouncedSearch.trim()) query.set('search', debouncedSearch.trim());
 
     api
       .get(`/media?${query.toString()}`, { signal: controller.signal })
-      .then((response) => setItems(response.data))
-      .catch((err) => {
-        if (err.name !== 'AbortError') setError(err.message);
+      .then((response) => {
+        if (requestId !== requestIdRef.current) return;
+        setItems(response.data);
+        setTotal(response.meta?.total ?? response.data.length);
       })
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (err.name !== 'AbortError' && requestId === requestIdRef.current) setError(err.message);
+      })
+      .finally(() => {
+        if (requestId === requestIdRef.current) setLoading(false);
+      });
 
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      loadMoreControllerRef.current?.abort();
+      if (requestId === requestIdRef.current) requestIdRef.current += 1;
+    };
   }, [open, debouncedSearch, type]);
+
+  const loadMore = async () => {
+    if (loadMoreControllerRef.current || loadingMore || loading || items.length >= total) return;
+    const requestId = requestIdRef.current;
+    const controller = new AbortController();
+    loadMoreControllerRef.current = controller;
+    setLoadingMore(true);
+    setError('');
+
+    const query = new URLSearchParams({
+      limit: '60',
+      offset: String(items.length),
+      type,
+    });
+    if (debouncedSearch.trim()) query.set('search', debouncedSearch.trim());
+
+    try {
+      const response = await api.get(`/media?${query.toString()}`, { signal: controller.signal });
+      if (requestId !== requestIdRef.current) return;
+      setItems((previous) => [...previous, ...response.data]);
+      setTotal(response.meta?.total ?? total);
+    } catch (err) {
+      if (err.name !== 'AbortError' && requestId === requestIdRef.current) setError(err.message);
+    } finally {
+      if (loadMoreControllerRef.current === controller) loadMoreControllerRef.current = null;
+      if (requestId === requestIdRef.current) setLoadingMore(false);
+    }
+  };
 
   const choose = (media) => {
     onSelect?.(media);
@@ -79,6 +127,18 @@ export default function MediaPicker({
               <small>{formatBytes(media.size_bytes)}</small>
             </button>
           ))}
+        </div>
+      )}
+      {!loading && items.length < total && (
+        <div className="media-picker-more">
+          <button
+            type="button"
+            className="btn btn--outline"
+            onClick={loadMore}
+            disabled={loadingMore}
+          >
+            {loadingMore ? 'Cargando…' : 'Ver más'}
+          </button>
         </div>
       )}
     </Modal>

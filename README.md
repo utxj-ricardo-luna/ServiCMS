@@ -241,7 +241,7 @@ El catálogo completo está en `.env.example`. Resumen:
 | `MEDIA_URL_PREFIX` | Prefijo público; por defecto `/media`. |
 | `MAX_UPLOAD_MB`, `MAX_UPLOAD_FILES` | Límites de la carga masiva. |
 | `THUMBNAIL_WIDTH`, `THUMBNAIL_QUALITY` | Miniaturas WebP con `sharp`. |
-| `ALLOWED_IMAGE_TYPES`, `ALLOWED_MEDIA_TYPES` | Listas MIME separadas por comas. SVG no está permitido por defecto. |
+| `ALLOWED_IMAGE_TYPES`, `ALLOWED_MEDIA_TYPES` | Listas MIME separadas por comas. SVG no está permitido por defecto. Las fuentes WOFF2, WOFF, TTF y OTF están disponibles en la biblioteca de tipografías; cada archivo está limitado a 10 MB. |
 
 ### Formularios y correo
 
@@ -594,6 +594,7 @@ Cada enlace admite `icon` y una lista recursiva `children`. El servidor limita l
 - Los ajustes se guardan en `menus.settings`; los menús antiguos con `{}` conservan el aspecto por defecto.
 - El editor incluye una **vista previa en vivo** de la barra que refleja alineación, logotipo, iconos y colores sin necesidad de guardar.
 - En el cliente, `client/src/lib/menuSettings.js` centraliza los valores por defecto y convierte los ajustes en variables CSS (`--menu-bar-bg`, `--menu-item-bg`, `--menu-hover-bg`, `--menu-text`, `--menu-justify`, etc.).
+- En **Apariencia del sitio → Pie de página** se puede editar texto enriquecido y agregar bloques del constructor (incluidas columnas); el contenido se valida en el servidor y se representa en el sitio público. El diseño se guarda en `site_settings.footer_design`; los enlaces del pie siguen administrándose en Menús dinámicos.
 
 ---
 

@@ -25,6 +25,8 @@ export const DEFAULT_MENU_STYLES = {
   submenuTextColor: '',
   submenuHoverBackground: '',
   submenuHoverTextColor: '',
+  barBackgroundImageUrl: '',
+  barBackgroundMediaId: null,
   barRadius: 0,
   containerRadius: 10,
   itemRadius: 8,
@@ -37,6 +39,17 @@ export const DEFAULT_MENU_SETTINGS = {
   floating: true,
   logo: DEFAULT_MENU_LOGO,
   styles: DEFAULT_MENU_STYLES,
+  topbar: {
+    enabled: false,
+    location: '',
+    locationUrl: '',
+    phone: '',
+    email: '',
+    whatsapp: '',
+    facebook: '',
+    instagram: '',
+    x: '',
+  },
 };
 
 export function withMenuDefaults(settings) {
@@ -49,6 +62,7 @@ export function withMenuDefaults(settings) {
     floating: source.floating !== false,
     logo: { ...DEFAULT_MENU_LOGO, ...(source.logo ?? {}) },
     styles: { ...DEFAULT_MENU_STYLES, ...(source.styles ?? {}) },
+    topbar: { ...DEFAULT_MENU_SETTINGS.topbar, ...(source.topbar ?? {}) },
   };
 }
 
@@ -82,6 +96,8 @@ export function menuStyleVars(settings) {
     const value = String(styles[key] ?? '').trim();
     if (value) vars[variable] = value;
   });
+  const imageUrl = String(styles.barBackgroundImageUrl ?? '').trim();
+  if (imageUrl) vars['--menu-bar-image'] = `url("${imageUrl}")`;
 
   const radiusMap = {
     barRadius: '--menu-bar-radius',

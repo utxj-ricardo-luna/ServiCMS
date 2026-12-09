@@ -1,10 +1,12 @@
+import DOMPurify from 'dompurify';
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { SiteProvider, useSite } from './SiteContext.jsx';
 import { isInternalHref, safeHref } from '../lib/format.js';
 import { menuStyleVars, withMenuDefaults } from '../lib/menuSettings.js';
-import { themeStyleVars, withThemeDefaults } from '../lib/siteTheme.js';
+import { fontFaceCss, themeStyleVars, withThemeDefaults } from '../lib/siteTheme.js';
 import MenuIcon from '../components/MenuIcon.jsx';
+import RenderEngine from '../render/RenderEngine.jsx';
 
 function MenuLink({ item, className = '', onNavigate }) {
   const content = (
@@ -117,6 +119,67 @@ function BrandLink({ site, settings }) {
   );
 }
 
+function Topbar({ settings }) {
+  const topbar = settings?.topbar ?? {};
+  if (topbar.enabled !== true) return null;
+
+  const whatsappNumber = String(topbar.whatsapp ?? '').replace(/\D/g, '');
+  const socials = [
+    ['facebook', 'Facebook', 'f'],
+    ['instagram', 'Instagram', '◎'],
+    ['x', 'X', '𝕏'],
+  ].filter(([key]) => topbar[key]);
+
+  return (
+    <div className="public-topbar">
+      <div className="public-topbar__inner">
+        <div className="public-topbar__contacts">
+          {topbar.location && (
+            topbar.locationUrl ? (
+              <a href={safeHref(topbar.locationUrl)} target="_blank" rel="noopener noreferrer">
+                <span aria-hidden="true">⌖</span> {topbar.location}
+              </a>
+            ) : (
+              <span><span aria-hidden="true">⌖</span> {topbar.location}</span>
+            )
+          )}
+          {topbar.phone && (
+            <a href={safeHref(`tel:${topbar.phone}`)}>
+              <span aria-hidden="true">☎</span> {topbar.phone}
+            </a>
+          )}
+          {topbar.email && (
+            <a href={safeHref(`mailto:${topbar.email}`)}>
+              <span aria-hidden="true">✉</span> {topbar.email}
+            </a>
+          )}
+          {whatsappNumber && (
+            <a href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noopener noreferrer">
+              <span aria-hidden="true">◉</span> WhatsApp
+            </a>
+          )}
+        </div>
+        {socials.length > 0 && (
+          <nav className="public-topbar__socials" aria-label="Redes sociales">
+            {socials.map(([key, label, icon]) => (
+              <a
+                key={key}
+                href={safeHref(topbar[key])}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={label}
+                title={label}
+              >
+                {icon}
+              </a>
+            ))}
+          </nav>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function PublicShell() {
   const { site, menus, loading } = useSite();
   const [headerOpen, setHeaderOpen] = useState(false);
@@ -127,11 +190,24 @@ function PublicShell() {
   const sidebarSettings = withMenuDefaults(menus.sidebar?.settings);
   const footerSettings = withMenuDefaults(menus.footer?.settings);
   const theme = withThemeDefaults(site.theme);
+  const footerDesign = site.footer_design ?? null;
+  const footerBlocks = Array.isArray(footerDesign?.blocks) ? footerDesign.blocks : [];
+  const footerLayout = ['split', 'stacked', 'centered'].includes(footerDesign?.layout)
+    ? footerDesign.layout
+    : 'split';
+  const footerStyle = {
+    ...menuStyleVars(menus.footer?.settings),
+    backgroundColor: footerDesign?.backgroundColor || undefined,
+    color: footerDesign?.textColor || undefined,
+    '--footer-padding-y': `${Math.min(80, Math.max(8, Number(footerDesign?.paddingY) || 24))}px`,
+  };
   const sidebarPosition = sidebarSettings.sidebarPosition === 'right' ? 'public-body--sidebar-right' : '';
 
   return (
     <div className="public-app" data-theme={theme.mode} style={themeStyleVars(theme)}>
+      <style>{fontFaceCss(theme.customFonts)}</style>
       <header className="public-header" style={menuStyleVars(menus.header?.settings)}>
+        <Topbar settings={headerSettings} />
         <div className={`public-header__inner public-header__inner--logo-${headerSettings.logo.align}`}>
           <BrandLink site={site} settings={headerSettings} />
 
@@ -184,14 +260,30 @@ function PublicShell() {
         </main>
       </div>
 
-      <footer className="public-footer" style={menuStyleVars(menus.footer?.settings)}>
-        <div className="public-footer__inner">
-          {menus.footer?.items?.length > 0 && (
+      <footer className={`public-footer public-footer--${footerLayout}`} style={footerStyle}>
+        <div className={`public-footer__inner public-footer__inner--${footerLayout} ${
+          footerBlocks.length > 0 ? 'public-footer__inner--has-blocks' : ''
+        }`}>
+          {footerDesign?.showMenu !== false && menus.footer?.items?.length > 0 && (
             <nav className={`public-nav nav-align--${footerSettings.align}`} aria-label="Navegación del pie">
               <MenuItems items={menus.footer.items} />
             </nav>
           )}
-          <p>{site.footer_text || `© ${new Date().getFullYear()} ${site.name || 'Mi CMS'}`}</p>
+          {footerDesign ? (
+            <div
+              className="public-footer__content"
+              dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(footerDesign.html || '') }}
+            />
+          ) : (
+            <p className="public-footer__content">
+              {site.footer_text || `© ${new Date().getFullYear()} ${site.name || 'Mi CMS'}`}
+            </p>
+          )}
+          {footerBlocks.length > 0 && (
+            <div className="public-footer__blocks">
+              <RenderEngine blocks={footerBlocks} />
+            </div>
+          )}
         </div>
       </footer>
     </div>

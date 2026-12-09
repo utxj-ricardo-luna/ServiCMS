@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { Router } from 'express';
 import { z } from 'zod';
-import { config } from '../config/env.js';
+import { config, FONT_MIME_FORMATS } from '../config/env.js';
 import { query } from '../db/pool.js';
 import { ApiError, asyncHandler } from '../utils/http.js';
 import { clampInt, parseSchema } from '../utils/validate.js';
@@ -41,8 +41,21 @@ router.get(
     if (type === 'image') where.push(`mime_type LIKE 'image/%'`);
     else if (type === 'video') where.push(`mime_type LIKE 'video/%'`);
     else if (type === 'audio') where.push(`mime_type LIKE 'audio/%'`);
+    else if (type === 'font') {
+      const placeholders = Object.keys(FONT_MIME_FORMATS).map((mimeType) => {
+        params.push(mimeType);
+        return `$${params.length}`;
+      });
+      where.push(`mime_type IN (${placeholders.join(', ')})`);
+    }
     else if (type === 'document') {
-      where.push(`mime_type NOT LIKE 'image/%' AND mime_type NOT LIKE 'video/%' AND mime_type NOT LIKE 'audio/%'`);
+      const placeholders = Object.keys(FONT_MIME_FORMATS).map((mimeType) => {
+        params.push(mimeType);
+        return `$${params.length}`;
+      });
+      where.push(
+        `mime_type NOT LIKE 'image/%' AND mime_type NOT LIKE 'video/%' AND mime_type NOT LIKE 'audio/%' AND mime_type NOT IN (${placeholders.join(', ')})`
+      );
     }
 
     const folder = String(req.query.folder ?? '').trim();

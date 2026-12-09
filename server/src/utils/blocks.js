@@ -12,10 +12,52 @@ export const BLOCK_TYPES = Object.freeze([
   'audio',
   'category',
   'form',
+  'table',
+  'divider',
+  'floatingActions',
 ]);
 
 const MAX_BLOCKS = 400;
 const MAX_DEPTH = 3;
+const FONT_FAMILIES = new Set(['system', 'arial', 'verdana', 'georgia', 'times', 'trebuchet']);
+const CUSTOM_FONT_FAMILY = /^custom:[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
+const TEXT_ANIMATIONS = new Set(['none', 'fade', 'fade-up', 'slide-left', 'zoom']);
+const FLOATING_ACTION_TYPES = new Set(['email', 'whatsapp', 'phone', 'facebook', 'x', 'instagram']);
+
+function normalizePublicUrl(value) {
+  const raw = String(value ?? '').trim().slice(0, 1000);
+  if (raw.startsWith('/') && !raw.startsWith('//')) return raw;
+  try {
+    const url = new URL(raw);
+    return ['http:', 'https:'].includes(url.protocol) ? url.toString() : '';
+  } catch {
+    return '';
+  }
+}
+
+function normalizeFloatingActionValue(type, value) {
+  const raw = String(value ?? '').trim().slice(0, 500);
+  if (type === 'email') {
+    return /^[a-z\d._%+-]+@[a-z\d.-]+\.[a-z]{2,}$/i.test(raw) ? raw : '';
+  }
+  if (type === 'phone') {
+    const phone = raw.replace(/[^\d+]/g, '');
+    return /^\+?\d{5,20}$/.test(phone) ? phone : '';
+  }
+  if (type === 'whatsapp') {
+    const phone = raw.replace(/\D/g, '');
+    return phone.length >= 7 && phone.length <= 15 ? phone : '';
+  }
+  if (['facebook', 'x', 'instagram'].includes(type)) {
+    try {
+      const url = new URL(raw);
+      return ['http:', 'https:'].includes(url.protocol) ? url.toString() : '';
+    } catch {
+      return '';
+    }
+  }
+  return '';
+}
 
 const SANITIZE_OPTIONS = {
   allowedTags: [
@@ -41,6 +83,10 @@ const SANITIZE_OPTIONS = {
   allowedSchemes: ['http', 'https', 'mailto', 'tel'],
   allowedSchemesByTag: { a: ['http', 'https', 'mailto', 'tel'] },
   transformTags: {
+    font: (_tagName, attribs) => ({
+      tagName: 'span',
+      attribs: attribs.color ? { style: `color: ${attribs.color}` } : {},
+    }),
     a: (tagName, attribs) => ({
       tagName,
       attribs: {
@@ -78,6 +124,80 @@ export function sanitizeBlocks(blocks) {
 
       if (next.type === 'text') {
         next.props.html = sanitizeRichText(next.props.html ?? '');
+        next.props.animation = TEXT_ANIMATIONS.has(next.props.animation) ? next.props.animation : 'none';
+        next.props.fontFamily =
+          next.props.fontFamily === 'site' ||
+          FONT_FAMILIES.has(next.props.fontFamily) ||
+          CUSTOM_FONT_FAMILY.test(String(next.props.fontFamily ?? ''))
+            ? next.props.fontFamily
+            : 'site';
+      }
+
+      if (next.type === 'button') {
+        next.props.iconName = /^[a-z][a-z0-9_]{0,47}$/.test(String(next.props.iconName ?? ''))
+          ? String(next.props.iconName)
+          : '';
+        next.props.iconUrl = normalizePublicUrl(next.props.iconUrl);
+        next.props.iconAlt = String(next.props.iconAlt ?? '').slice(0, 200);
+        next.props.verticalAlign = ['top', 'center', 'bottom'].includes(next.props.verticalAlign)
+          ? next.props.verticalAlign
+          : 'top';
+      }
+
+      if (next.type === 'slider') {
+        next.props.overlayFontFamily =
+          FONT_FAMILIES.has(next.props.overlayFontFamily) ||
+          CUSTOM_FONT_FAMILY.test(String(next.props.overlayFontFamily ?? ''))
+            ? next.props.overlayFontFamily
+            : 'system';
+        next.props.overlayHeadingSize = Math.min(64, Math.max(14, Number(next.props.overlayHeadingSize) || 36));
+        next.props.overlayBodySize = Math.min(40, Math.max(10, Number(next.props.overlayBodySize) || 18));
+        next.props.overlayHeadingAnimation = TEXT_ANIMATIONS.has(next.props.overlayHeadingAnimation)
+          ? next.props.overlayHeadingAnimation
+          : 'none';
+        next.props.overlayBodyAnimation = TEXT_ANIMATIONS.has(next.props.overlayBodyAnimation)
+          ? next.props.overlayBodyAnimation
+          : 'none';
+      }
+
+      if (next.type === 'divider') {
+        next.props.design = ['line', 'wave', 'dots', 'zigzag', 'gradient'].includes(next.props.design)
+          ? next.props.design
+          : 'line';
+        next.props.style = ['solid', 'dashed', 'dotted', 'double'].includes(next.props.style)
+          ? next.props.style
+          : 'solid';
+        next.props.color = /^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(String(next.props.color ?? ''))
+          ? next.props.color
+          : '#d1d5db';
+        next.props.width = Math.min(100, Math.max(10, Number(next.props.width) || 100));
+        next.props.thickness = Math.min(12, Math.max(1, Number(next.props.thickness) || 1));
+        next.props.spacing = Math.min(120, Math.max(0, Number(next.props.spacing) || 0));
+      }
+
+      if (next.type === 'floatingActions') {
+        next.props.position = [
+          'left-top', 'center-top', 'right-top',
+          'left-center', 'right-center',
+          'left-bottom', 'center-bottom', 'right-bottom', 'custom',
+        ].includes(next.props.position) ? next.props.position : 'right-bottom';
+        const customXPercent = Number(next.props.customXPercent);
+        const customYPercent = Number(next.props.customYPercent);
+        next.props.customXPercent = Math.min(98, Math.max(2, Number.isFinite(customXPercent) ? customXPercent : 50));
+        next.props.customYPercent = Math.min(98, Math.max(2, Number.isFinite(customYPercent) ? customYPercent : 50));
+        next.props.direction = next.props.direction === 'horizontal' ? 'horizontal' : 'vertical';
+        next.props.items = (Array.isArray(next.props.items) ? next.props.items : [])
+          .slice(0, 12)
+          .map((item) => ({
+            id: String(item?.id || '').slice(0, 64),
+            type: FLOATING_ACTION_TYPES.has(item?.type) ? item.type : 'whatsapp',
+            label: String(item?.label ?? '').slice(0, 80),
+            value: normalizeFloatingActionValue(
+              FLOATING_ACTION_TYPES.has(item?.type) ? item.type : 'whatsapp',
+              item?.value
+            ),
+            enabled: item?.enabled !== false,
+          }));
       }
 
       if (next.type === 'columns') {
@@ -90,6 +210,24 @@ export function sanitizeBlocks(blocks) {
           span: Math.min(12, Math.max(1, Number(column.span) || 6)),
           blocks: visit(Array.isArray(column.blocks) ? column.blocks : [], depth + 1),
         }));
+      }
+
+      if (next.type === 'table') {
+        const headers = Array.isArray(next.props.headers) ? next.props.headers.slice(0, 12) : [];
+        next.props.headers = headers.map((header) => String(header ?? '').slice(0, 120));
+        next.props.showHeader = next.props.showHeader !== false;
+        const rows = Array.isArray(next.props.rows) ? next.props.rows.slice(0, 100) : [];
+        next.props.rows = rows.map((row) =>
+          Array.isArray(row)
+            ? row.slice(0, headers.length).map((cell) => ({
+                id: String(cell?.id || '').slice(0, 64),
+                text: String(cell?.text ?? '').slice(0, 2000),
+                imageUrl: String(cell?.imageUrl ?? ''),
+                imageAlt: String(cell?.imageAlt ?? '').slice(0, 300),
+                blocks: visit(Array.isArray(cell?.blocks) ? cell.blocks : [], depth + 1),
+              }))
+            : []
+        );
       }
 
       if (next.type === 'slider' || next.type === 'gallery') {
