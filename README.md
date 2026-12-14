@@ -115,9 +115,30 @@ ServiCMS/
 
 ### Requisitos
 
-- Node.js **20+** (probado con Node 24)
-- PostgreSQL **14+** (probado con 18)
-- npm 10+
+- Windows PowerShell 5.1 o PowerShell 7
+- Para Docker: Docker Desktop con Compose v2
+- Para PostgreSQL local: Node.js **20+**, npm 10+, PostgreSQL **14+** y `psql` en `PATH`
+
+### Instalación guiada (Windows)
+
+Desde PowerShell, en la carpeta del proyecto, ejecuta:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install.ps1
+```
+
+Si ya tienes Node.js instalado, también puedes ejecutarlo con `npm run setup:easy`.
+
+Elige una opción:
+
+1. **Docker (recomendado):** inicia ServiCMS y PostgreSQL juntos. No pide credenciales; genera claves seguras y muestra la clave inicial del administrador al terminar. La configuración queda en `.env.docker` y se conserva para futuras ejecuciones.
+2. **PostgreSQL instalado:** pide la contraseña del usuario administrador `postgres`, crea o prepara `cms_user`, `cms_db` y `pgcrypto`, instala dependencias, inicializa los datos, compila el sitio y lo inicia. Respaldará el `.env` existente antes de actualizar la configuración local. Si `cms_user` ya existe, se actualiza su contraseña.
+
+En ambos casos, abre **http://localhost:4000**. El administrador inicial es `admin@example.com`; guarda la contraseña que muestra el instalador.
+
+Docker requiere tener Docker Desktop instalado y ejecutándose. Para detenerlo: `docker compose --env-file .env.docker down`. Los datos persisten en volúmenes de Docker.
+
+> El método PostgreSQL local necesita acceso administrativo a PostgreSQL. Si no tienes ese acceso, usa Docker.
 
 ### 3.1 Crear la base de datos
 
@@ -125,15 +146,20 @@ ServiCMS/
 # Con un usuario administrador de PostgreSQL
 psql -U postgres -h 127.0.0.1 -d postgres
 
-CREATE ROLE servicms_user LOGIN PASSWORD 'REEMPLAZA_ESTA_CLAVE';
-CREATE DATABASE servicms_db OWNER servicms_user;
+CREATE ROLE cms_user LOGIN PASSWORD 'REEMPLAZA_ESTA_CLAVE';
+CREATE DATABASE cms_db OWNER cms_user;
+\q
+
+# Instalar la extensión requerida por el esquema con un administrador
+psql -U postgres -h 127.0.0.1 -d cms_db
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
 \q
 ```
 
 La conexión por defecto está en `.env`:
 
 ```env
-DATABASE_URL=postgresql://servicms_user:REEMPLAZA_ESTA_CLAVE@127.0.0.1:5432/servicms_db
+DATABASE_URL=postgresql://cms_user:REEMPLAZA_ESTA_CLAVE@127.0.0.1:5432/cms_db
 ```
 
 ### 3.2 Configurar el entorno
