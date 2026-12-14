@@ -1,4 +1,4 @@
-[![Donar con PayPal](https://img.shields.io)](https://www.paypal.com/donate/?hosted_button_id=RLSRFBKVAGB62)
+[![Donar con PayPal](https://img.shields.io/badge/Donar-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate/?hosted_button_id=RLSRFBKVAGB62)
 
 
 # ServiCMS
