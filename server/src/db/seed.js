@@ -18,7 +18,57 @@ function buttonBlock(label, href) {
   };
 }
 
+async function seedBlankLanding(client, adminId) {
+  const existingLanding = await client.query('SELECT id FROM landing_layout LIMIT 1');
+  if (existingLanding.rows.length > 0) return;
+
+  const welcome = textBlock(
+    '<h1>Tu sitio está listo</h1><p>Inicia sesión en <a href="/admin">Administración</a> para crear tu primera página y personalizar el sitio.</p>'
+  );
+  welcome.props.align = 'center';
+  welcome.props.size = 'xl';
+
+  await client.query(
+    `INSERT INTO landing_layout (name, is_active, menu_id, sections, settings, updated_by)
+     VALUES ('default', true, NULL, $1, $2, $3)`,
+    [
+      JSON.stringify([
+        {
+          id: blockId(),
+          name: 'Bienvenida',
+          enabled: true,
+          layout: 'vertical',
+          width: 'container',
+          items: [
+            {
+              id: blockId(),
+              kind: 'blocks',
+              pageId: null,
+              formId: null,
+              menuLocation: 'header',
+              blocks: [welcome],
+            },
+          ],
+        },
+      ]),
+      JSON.stringify({
+        background: { type: 'color', color: '#ffffff', imageUrl: '', imageMediaId: null, opacity: 1, fixed: false },
+        maxWidth: 900,
+        paddingY: 72,
+        widthPercent: 100,
+      }),
+      adminId,
+    ]
+  );
+  console.log('[seed] Landing de bienvenida creada');
+}
+
 async function main() {
+  const seedMode = config.seed.mode || 'blank';
+  if (!['blank', 'demo'].includes(seedMode)) {
+    throw new Error('[seed] SERVICMS_SEED_MODE debe ser "blank" o "demo"');
+  }
+
   const adminPasswordBytes = Buffer.byteLength(config.seed.adminPassword, 'utf8');
   if (adminPasswordBytes < 16 || adminPasswordBytes > 72) {
     throw new Error('[seed] Define ADMIN_PASSWORD con entre 16 y 72 bytes antes de ejecutar el seed');
@@ -58,6 +108,12 @@ async function main() {
        ON CONFLICT (key) DO NOTHING`,
       [JSON.stringify(`© ${new Date().getFullYear()} ${config.seed.siteName}`)]
     );
+
+    if (seedMode === 'blank') {
+      await seedBlankLanding(client, existingAdmin.rows[0]?.id ?? null);
+      console.log('[seed] Instalación en blanco completada');
+      return;
+    }
 
     /* ── Formulario demo ────────────────────────────────────────────────── */
     let contactForm = (

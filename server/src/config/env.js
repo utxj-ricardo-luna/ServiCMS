@@ -138,6 +138,7 @@ export const config = Object.freeze({
     adminPassword: str('ADMIN_PASSWORD'),
     siteName: str('SITE_NAME', 'ServiCMS'),
     siteTagline: str('SITE_TAGLINE', ''),
+    mode: str('SERVICMS_SEED_MODE'),
   }),
 });
 

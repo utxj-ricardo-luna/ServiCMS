@@ -151,6 +151,11 @@ function Install-WithDocker {
   $envPath = Join-Path $script:ProjectRoot '.env.docker'
   $newCredentials = -not (Test-Path $envPath)
   if ($newCredentials) {
+    $seedMode = if ($env:SERVICMS_SEED_MODE) { $env:SERVICMS_SEED_MODE.Trim().ToLowerInvariant() } else { 'blank' }
+    if ($seedMode -notin @('blank', 'demo')) {
+      throw 'SERVICMS_SEED_MODE debe ser blank o demo.'
+    }
+
     $dbPassword = New-RandomHex
     $adminPassword = New-RandomHex 20
     $jwtSecret = New-RandomHex
@@ -176,6 +181,7 @@ function Install-WithDocker {
       ADMIN_PASSWORD = $adminPassword
       SITE_NAME = 'ServiCMS'
       SITE_TAGLINE = 'Contenido administrable, diseño sin límites'
+      SERVICMS_SEED_MODE = $seedMode
     }
     Write-EnvironmentFile -Path $envPath -Values $values -Empty
   }

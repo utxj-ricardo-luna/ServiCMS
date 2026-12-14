@@ -136,6 +136,14 @@ Elige una opción:
 
 En ambos casos, abre **http://localhost:4000**. El administrador inicial es `admin@example.com`; guarda la contraseña que muestra el instalador.
 
+Para que la primera instalación Docker cargue ejemplos en vez de la bienvenida vacía, antes de ejecutar el instalador define en PowerShell:
+
+```powershell
+$env:SERVICMS_SEED_MODE = 'demo'
+```
+
+Después ejecuta el instalador normalmente. Omite esa variable para instalar en blanco.
+
 Docker requiere tener Docker Desktop instalado y ejecutándose. Para detenerlo: `docker compose --env-file .env.docker down`. Los datos persisten en volúmenes de Docker.
 
 > El método PostgreSQL local necesita acceso administrativo a PostgreSQL. Si no tienes ese acceso, usa Docker.
@@ -199,15 +207,19 @@ npm --prefix client install
 ### 3.4 Aplicar esquema y seed
 
 ```bash
-npm --prefix server run setup
+npm run setup
 ```
 
-Antes de ejecutar el seed, configura `ADMIN_PASSWORD` en `.env`. El seed falla si falta o tiene menos de 16 o más de 72 bytes; no existe una contraseña inicial por defecto.
+Antes de ejecutar el setup, configura `ADMIN_PASSWORD` en `.env`. Debe tener entre 16 y 72 bytes; no existe una contraseña inicial por defecto.
 
 Esto ejecuta:
 
 1. `db:schema` → aplica `database/schema.sql` (idempotente).
-2. `db:seed` → crea el administrador, la categoría “Por defecto”, ajustes del sitio, un formulario de contacto, dos páginas de ejemplo, menús y una landing inicial.
+2. `db:seed` → crea el administrador, la categoría “Por defecto” y los ajustes del sitio. En una terminal interactiva, elige el contenido adicional:
+   - **1 (predeterminado):** crea una landing de bienvenida editable; no agrega páginas, formularios ni menús de ejemplo.
+   - **2:** crea el formulario de contacto, páginas, menús y landing de demostración existentes.
+
+Al presionar Enter se instala en blanco. En ejecuciones no interactivas, como Docker Compose, el modo predeterminado también es `blank`. Puedes fijar `SERVICMS_SEED_MODE=demo` para cargar los ejemplos sin pregunta. El seed no borra contenido existente cuando se vuelve a ejecutar.
 
 El administrador inicial usa `ADMIN_EMAIL` y `ADMIN_PASSWORD`. El seed no cambia la contraseña de una cuenta existente; cámbiala desde **Mi perfil** antes de publicar.
 
@@ -732,6 +744,7 @@ Checklist antes de publicar:
 - [ ] `JWT_SECRET` aleatorio y largo
 - [ ] `COOKIE_SECURE=true` y HTTPS
 - [ ] Configurar una `ADMIN_PASSWORD` única antes del seed y cambiar la contraseña del administrador existente
+- [ ] Elegir `SERVICMS_SEED_MODE=demo` si el despliegue no interactivo debe cargar datos de ejemplo
 - [ ] Configurar SMTP real
 - [ ] `TRUST_PROXY=1` si hay Nginx delante
 - [ ] Respaldos de PostgreSQL y de `MEDIA_ROOT`
@@ -822,7 +835,7 @@ sudo nginx -t && sudo systemctl reload nginx
 | Script | Acción |
 | --- | --- |
 | `npm run install:all` | Instala servidor y cliente. |
-| `npm run setup` | Aplica esquema + seed. |
+| `npm run setup` | Aplica esquema y permite elegir instalación en blanco o con datos de ejemplo. |
 | `npm run dev:server` | API con `--watch`. |
 | `npm run dev:client` | Vite en `5173`. |
 | `npm run build` | Compila el cliente en `client/dist`. |
@@ -836,7 +849,7 @@ sudo nginx -t && sudo systemctl reload nginx
 | `npm start` | `node src/server.js`. |
 | `npm run db:schema` | Aplica `database/schema.sql`. |
 | `npm run db:seed` | Crea datos iniciales. |
-| `npm run setup` | Esquema + seed. |
+| `npm run setup` | Esquema y seed interactivo (en blanco por defecto). |
 
 ### Cliente
 

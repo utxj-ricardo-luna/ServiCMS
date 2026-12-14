@@ -19,7 +19,7 @@
     "db:schema": "node src/db/apply-schema.js",
     "db:seed": "node src/db/seed.js",
     "test": "node --test",
-    "setup": "npm run db:schema && npm run db:seed"
+    "setup": "node src/db/setup.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
