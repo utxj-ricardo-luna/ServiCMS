@@ -22,8 +22,9 @@ export const BLOCK_DEFS = {
       caption: '',
       href: '',
       target: '_self',
-      widthMode: 'auto',
+      widthMode: 'pixels',
       widthPercent: 100,
+      widthPx: 800,
     },
   },
   video: {
@@ -102,6 +103,10 @@ export const BLOCK_DEFS = {
       iconAlt: '',
       backgroundColor: '',
       textColor: '',
+      borderWidth: 1,
+      borderColor: '',
+      hoverBackgroundColor: '',
+      hoverTextColor: '',
     },
   },
   slider: {

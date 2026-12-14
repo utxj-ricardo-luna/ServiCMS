@@ -133,7 +133,7 @@ router.get(
     res.json({
       data: {
         site: {
-          name: site.site_name ?? 'Mi CMS',
+          name: site.site_name ?? 'ServiCMS',
           tagline: site.site_tagline ?? '',
           logo_url: site.logo_url ?? null,
           footer_text: site.footer_text ?? '',
@@ -169,9 +169,16 @@ router.get(
     if (!category) throw new ApiError(404, 'Categoría no encontrada');
 
     const { rows } = await query(
-      `SELECT p.id, p.title, p.slug, p.excerpt, p.blocks
+      `SELECT p.id, p.title, p.slug, p.excerpt, p.blocks,
+              CASE WHEN m.id IS NULL THEN NULL ELSE
+                json_build_object(
+                  'url', COALESCE(m.thumbnail_url, m.public_url),
+                  'alt', m.alt_text
+                )
+              END AS cover_media
          FROM pages p
          JOIN page_categories pc ON pc.page_id = p.id
+         LEFT JOIN media m ON m.id = p.cover_media_id
         WHERE pc.category_id = $1 AND p.status = 'published'
         ORDER BY p.title ASC, p.updated_at DESC`,
       [category.id]
@@ -182,7 +189,7 @@ router.get(
       title: page.title,
       slug: page.slug,
       excerpt: page.excerpt,
-      coverImage: findPageCoverImage(page.blocks) ?? category.featured_media,
+      coverImage: page.cover_media ?? category.featured_media ?? findPageCoverImage(page.blocks),
     }));
 
     res.json({ data: { category, pages } });

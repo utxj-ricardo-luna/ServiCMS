@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { useDebouncedValue } from '../lib/hooks.js';
 import { formatDate } from '../lib/format.js';
+import MediaPicker from '../components/MediaPicker.jsx';
 import { Badge, EmptyState, Field, Loading, Modal, Notice, PageHeader } from './ui.jsx';
 
 export default function PagesAdmin() {
@@ -18,8 +19,16 @@ export default function PagesAdmin() {
   const [status, setStatus] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
+  const [coverPickerOpen, setCoverPickerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ title: '', slug: '', status: 'draft', category_ids: [] });
+  const [form, setForm] = useState({
+    title: '',
+    slug: '',
+    status: 'draft',
+    category_ids: [],
+    cover_media_id: null,
+    cover_media: null,
+  });
 
   const loadPages = () => {
     setLoading(true);
@@ -51,7 +60,14 @@ export default function PagesAdmin() {
   }, []);
 
   const openCreate = () => {
-    setForm({ title: '', slug: '', status: 'draft', category_ids: [] });
+    setForm({
+      title: '',
+      slug: '',
+      status: 'draft',
+      category_ids: [],
+      cover_media_id: null,
+      cover_media: null,
+    });
     setModalOpen(true);
   };
 
@@ -64,6 +80,7 @@ export default function PagesAdmin() {
         ...(form.slug.trim() ? { slug: form.slug.trim() } : {}),
         status: form.status,
         category_ids: form.category_ids,
+        cover_media_id: form.cover_media_id,
       });
       navigate(`/admin/pages/${response.data.id}/edit`);
     } catch (err) {
@@ -256,6 +273,31 @@ export default function PagesAdmin() {
             placeholder="mi-pagina"
           />
         </Field>
+        <Field label="Imagen para listados" help="Si no seleccionas una, las tarjetas usarán la imagen de la categoría.">
+          {form.cover_media?.public_url ? (
+            <div className="media-field__preview">
+              <img
+                src={form.cover_media.thumbnail_url || form.cover_media.public_url}
+                alt={form.cover_media.alt_text || ''}
+              />
+              <button type="button" className="btn btn--outline btn--sm" onClick={() => setCoverPickerOpen(true)}>
+                Cambiar
+              </button>
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => setForm({ ...form, cover_media_id: null, cover_media: null })}
+              >
+                Quitar
+              </button>
+            </div>
+          ) : (
+            <button type="button" className="media-field__empty" onClick={() => setCoverPickerOpen(true)}>
+              <span>🖼️</span>
+              Seleccionar imagen de portada
+            </button>
+          )}
+        </Field>
         <div className="grid-2">
           <Field label="Estado">
             <select className="input" value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value })}>
@@ -286,6 +328,22 @@ export default function PagesAdmin() {
           </div>
         </Field>
       </Modal>
+      <MediaPicker
+        open={coverPickerOpen}
+        onClose={() => setCoverPickerOpen(false)}
+        onSelect={(media) =>
+          setForm((previous) => ({
+            ...previous,
+            cover_media_id: media.id,
+            cover_media: {
+              id: media.id,
+              public_url: media.public_url,
+              thumbnail_url: media.thumbnail_url,
+              alt_text: media.alt_text,
+            },
+          }))
+        }
+      />
     </>
   );
 }

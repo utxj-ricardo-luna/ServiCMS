@@ -18,6 +18,7 @@ import LandingBuilder from './admin/LandingBuilder.jsx';
 import UsersAdmin from './admin/UsersAdmin.jsx';
 import SiteAppearance from './admin/SiteAppearance.jsx';
 import Profile from './admin/Profile.jsx';
+import SiteTools from './admin/SiteTools.jsx';
 
 export default function App() {
   return (
@@ -37,6 +38,7 @@ export default function App() {
           <Route path="appearance" element={<SiteAppearance />} />
           <Route path="landing" element={<LandingBuilder />} />
           <Route path="users" element={<UsersAdmin />} />
+          <Route path="site-tools" element={<SiteTools />} />
           <Route path="profile" element={<Profile />} />
         </Route>
       </Route>

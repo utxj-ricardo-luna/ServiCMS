@@ -6,6 +6,7 @@ import { BLOCK_DEFS } from './blockRegistry.js';
 import { blockFrameStyle, blockSpacingStyle, imageWidthStyle } from './blockStyle.js';
 import { slideContainerId, tableCellContainerId } from './blockTree.js';
 import { fontFamilyCss } from '../lib/siteTheme.js';
+import FloatingActionIcon from '../components/FloatingActionIcon.jsx';
 import Divider from './Divider.jsx';
 
 const TEXT_ANIMATIONS = new Set(['fade', 'fade-up', 'slide-left', 'zoom']);
@@ -112,12 +113,19 @@ function SlideContentZone({
     <div
       className={`preview-slider ${isOver ? 'is-over' : ''}`}
       ref={setNodeRef}
+      data-slider-id={sliderId}
       style={{
         '--slider-overlay-color': props.overlayColor || '#000000',
         '--slider-overlay-opacity': Math.min(100, Math.max(0, Number(props.overlayAlpha ?? 0))) / 100,
       }}
     >
-      <img className="preview-slider__background" src={item.url} alt="" draggable={false} />
+      <img
+        className="preview-slider__background"
+        src={item.url}
+        alt=""
+        draggable={false}
+        style={{ objectPosition: item.imagePosition || 'center center' }}
+      />
       <div
         className={`block-slider__content block-slider__content--position-${position} block-slider__content--align-${align} block-slider__content--${props.overlayTextSize || 'md'} preview-slider__content`}
         style={{ fontFamily }}
@@ -322,14 +330,20 @@ function CategoryPreview({ props }) {
 }
 
 function FloatingActionsPreview({ props }) {
-  const icons = { email: '✉', whatsapp: '◉', phone: '☎', facebook: 'f', x: '𝕏', instagram: '◎' };
   const items = (props.items ?? []).filter((item) => item.enabled !== false && item.value);
   return (
     <div className="floating-actions-preview">
       {items.length > 0
         ? items.map((item, index) => (
-            <span className="floating-actions-preview__item" key={item.id || index}>
-              {icons[item.type] || '↗'} {item.label || item.type}
+            <span
+              className="floating-actions-preview__item"
+              key={item.id || index}
+              style={{
+                backgroundColor: item.backgroundColor || undefined,
+                '--floating-action-text': item.backgroundColor ? '#fff' : undefined,
+              }}
+            >
+              <FloatingActionIcon type={item.type} name={item.icon} /> {item.label || item.type}
             </span>
           ))
         : <span className="block-placeholder">Configura acciones de contacto para mostrarlas aquí.</span>}
@@ -351,18 +365,31 @@ function BlockPreview({ block, selectedId, onSelect, onDuplicate, onDelete, cont
       return <MediaPreview type="audio" props={props} />;
     case 'button':
       return (
-        <div className={`block-button block-button--${props.align || 'left'} block-button--vertical-${props.verticalAlign || 'top'}`}>
-          <span
-            className={`btn btn--${props.variant || 'primary'}`}
-            style={{ backgroundColor: props.backgroundColor || undefined, color: props.textColor || undefined }}
-          >
-            {props.iconUrl ? (
-              <img className="block-button__icon-image" src={props.iconUrl} alt={props.iconAlt || ''} />
-            ) : props.iconName ? (
-              <span className="material-symbols-outlined" aria-hidden="true">{props.iconName}</span>
-            ) : null}
-            {props.label || 'Botón'}
-          </span>
+        <div
+        className={`block-button block-button--${props.align || 'left'} block-button--vertical-${props.verticalAlign || 'top'} ${
+          props.backgroundColor ? 'block-button--custom-bg' : ''
+        } ${props.textColor ? 'block-button--custom-text' : ''} ${
+          props.hoverBackgroundColor ? 'block-button--custom-hover-bg' : ''
+        } ${props.hoverTextColor ? 'block-button--custom-hover-text' : ''}`}
+        >
+        <span
+          className={`btn btn--${props.variant || 'primary'}`}
+          style={{
+            '--button-bg': props.backgroundColor || undefined,
+            '--button-text': props.textColor || undefined,
+            '--button-hover-bg': props.hoverBackgroundColor || undefined,
+            '--button-hover-text': props.hoverTextColor || undefined,
+            borderWidth: props.borderWidth === undefined ? undefined : `${props.borderWidth}px`,
+            borderColor: props.borderColor || undefined,
+          }}
+        >
+          {props.iconUrl ? (
+            <img className="block-button__icon-image" src={props.iconUrl} alt={props.iconAlt || ''} />
+          ) : props.iconName ? (
+            <span className="material-symbols-outlined" aria-hidden="true">{props.iconName}</span>
+          ) : null}
+          {props.label || 'Botón'}
+        </span>
         </div>
       );
     case 'slider':

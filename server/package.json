@@ -1,7 +1,14 @@
 {
-  "name": "cms-server",
+  "name": "servicms-server",
   "version": "1.0.0",
   "private": true,
+  "author": "Soporte Servitec",
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "https://git.soporte-servitec.com/rlunas/ServiCMS.git"
+  },
+  "homepage": "https://github.com/utxj-ricardo-luna/ServiCMS#readme",
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -30,6 +37,8 @@
     "pg": "^8.13.1",
     "sanitize-html": "^2.13.1",
     "sharp": "^0.35.5",
+    "unzipper": "^0.12.5",
+    "yazl": "^3.3.1",
     "zod": "^4.6.7"
   }
 }

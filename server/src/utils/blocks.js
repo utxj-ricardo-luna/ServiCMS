@@ -23,6 +23,13 @@ const FONT_FAMILIES = new Set(['system', 'arial', 'verdana', 'georgia', 'times',
 const CUSTOM_FONT_FAMILY = /^custom:[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 const TEXT_ANIMATIONS = new Set(['none', 'fade', 'fade-up', 'slide-left', 'zoom']);
 const FLOATING_ACTION_TYPES = new Set(['email', 'whatsapp', 'phone', 'facebook', 'x', 'instagram']);
+const HEX_COLOR = /^#(?:[\da-f]{3}|[\da-f]{6}|[\da-f]{8})$/i;
+const SLIDER_IMAGE_POSITIONS = new Set(['center center', 'center top', 'center bottom']);
+
+function normalizeHexColor(value) {
+  const color = String(value ?? '').trim();
+  return HEX_COLOR.test(color) ? color : '';
+}
 
 function normalizePublicUrl(value) {
   const raw = String(value ?? '').trim().slice(0, 1000);
@@ -133,6 +140,20 @@ export function sanitizeBlocks(blocks) {
             : 'site';
       }
 
+      if (next.type === 'image') {
+        next.props.widthMode = ['auto', 'container', 'percent', 'pixels'].includes(next.props.widthMode)
+          ? next.props.widthMode
+          : 'auto';
+        const widthPercent = Number(next.props.widthPercent);
+        next.props.widthPercent = Number.isFinite(widthPercent)
+          ? Math.min(100, Math.max(10, Math.round(widthPercent)))
+          : 100;
+        const widthPx = Number(next.props.widthPx);
+        next.props.widthPx = Number.isFinite(widthPx)
+          ? Math.min(3000, Math.max(1, Math.round(widthPx)))
+          : 800;
+      }
+
       if (next.type === 'button') {
         next.props.iconName = /^[a-z][a-z0-9_]{0,47}$/.test(String(next.props.iconName ?? ''))
           ? String(next.props.iconName)
@@ -142,6 +163,13 @@ export function sanitizeBlocks(blocks) {
         next.props.verticalAlign = ['top', 'center', 'bottom'].includes(next.props.verticalAlign)
           ? next.props.verticalAlign
           : 'top';
+        const borderWidth = Number(next.props.borderWidth);
+        next.props.borderWidth = Number.isFinite(borderWidth)
+          ? Math.min(8, Math.max(0, borderWidth))
+          : 1;
+        next.props.borderColor = normalizeHexColor(next.props.borderColor);
+        next.props.hoverBackgroundColor = normalizeHexColor(next.props.hoverBackgroundColor);
+        next.props.hoverTextColor = normalizeHexColor(next.props.hoverTextColor);
       }
 
       if (next.type === 'slider') {
@@ -192,6 +220,8 @@ export function sanitizeBlocks(blocks) {
             id: String(item?.id || '').slice(0, 64),
             type: FLOATING_ACTION_TYPES.has(item?.type) ? item.type : 'whatsapp',
             label: String(item?.label ?? '').slice(0, 80),
+            icon: String(item?.icon ?? '').trim().slice(0, 40),
+            backgroundColor: normalizeHexColor(item?.backgroundColor),
             value: normalizeFloatingActionValue(
               FLOATING_ACTION_TYPES.has(item?.type) ? item.type : 'whatsapp',
               item?.value
@@ -246,6 +276,9 @@ export function sanitizeBlocks(blocks) {
             buttonLabel: String(item.buttonLabel ?? '').slice(0, 120),
             ...(next.type === 'slider'
               ? {
+                  imagePosition: SLIDER_IMAGE_POSITIONS.has(item.imagePosition)
+                    ? item.imagePosition
+                    : 'center center',
                   blocks: Array.isArray(item.blocks) && item.blocks.length
                     ? visit(item.blocks, depth + 1)
                     : [],

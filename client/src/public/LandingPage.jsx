@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { isInternalHref, safeHref } from '../lib/format.js';
@@ -82,14 +83,24 @@ function InlineMenuList({ items = [], vertical = false, depth = 0, expanded = fa
 function InlineMenu({ menu, vertical }) {
   if (!menu?.items?.length) return null;
   const settings = withMenuDefaults(menu.settings);
-  return (
+  const isFloating = !vertical && menu.location !== 'footer' && settings.floating;
+  const nav = (
     <nav
-      className={`landing-inline-menu-nav nav-align--${settings.align}`}
+      className={`landing-inline-menu-nav nav-align--${settings.align} ${
+        isFloating ? 'landing-inline-menu-nav--floating' : ''
+      }`}
       style={menuStyleVars(menu.settings)}
       aria-label={menu.name}
     >
       <InlineMenuList items={menu.items} vertical={vertical} />
     </nav>
+  );
+  if (!isFloating) return nav;
+  return createPortal(
+    nav,
+    document.querySelector('.landing-floating-menu-root') ??
+      document.querySelector('.public-app') ??
+      document.body
   );
 }
 
@@ -107,7 +118,7 @@ function SectionItem({ item }) {
     return <PublicFormLazy formId={item.form.id} />;
   }
   if (item.kind === 'menu') {
-    return <InlineMenu menu={item.menu} vertical={false} />;
+    return <InlineMenu menu={item.menu} vertical={item.menuLocation === 'sidebar'} />;
   }
   return <RenderEngine blocks={item.blocks ?? []} />;
 }

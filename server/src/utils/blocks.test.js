@@ -24,7 +24,7 @@ test('accepts a table nested inside a columns block', () => {
 });
 
 test('sanitizes new landing-page block options and contact links', () => {
-  const [button, slider, divider, actions, text] = sanitizeBlocks([
+  const [button, slider, divider, actions, text, image] = sanitizeBlocks([
     {
       id: 'button-1',
       type: 'button',
@@ -32,6 +32,10 @@ test('sanitizes new landing-page block options and contact links', () => {
         iconName: 'star',
         iconUrl: 'javascript:alert(1)',
         verticalAlign: 'center',
+        borderWidth: 12,
+        borderColor: '#3b82f6',
+        hoverBackgroundColor: 'red',
+        hoverTextColor: '#ffffff',
       },
     },
     {
@@ -41,6 +45,10 @@ test('sanitizes new landing-page block options and contact links', () => {
         overlayFontFamily: 'not-a-font',
         overlayHeadingSize: 100,
         overlayBodyAnimation: 'not-an-animation',
+        items: [
+          { id: 'slide-1', url: '/slide-1.jpg', imagePosition: 'center top' },
+          { id: 'slide-2', url: '/slide-2.jpg', imagePosition: 'left bottom' },
+        ],
       },
     },
     {
@@ -56,8 +64,19 @@ test('sanitizes new landing-page block options and contact links', () => {
         customXPercent: 120,
         customYPercent: 0,
         items: [
-          { id: 'whatsapp-1', type: 'whatsapp', value: '+1 (415) 555-0100' },
-          { id: 'social-1', type: 'instagram', value: 'javascript:alert(1)' },
+          {
+            id: 'whatsapp-1',
+            type: 'whatsapp',
+            value: '+1 (415) 555-0100',
+            icon: 'chat',
+            backgroundColor: '#25D366',
+          },
+          {
+            id: 'social-1',
+            type: 'instagram',
+            value: 'javascript:alert(1)',
+            backgroundColor: 'red',
+          },
         ],
       },
     },
@@ -66,22 +85,38 @@ test('sanitizes new landing-page block options and contact links', () => {
       type: 'text',
       props: { fontFamily: 'custom:123e4567-e89b-12d3-a456-426614174000' },
     },
+    {
+      id: 'image-1',
+      type: 'image',
+      props: { widthMode: 'pixels', widthPx: 5000 },
+    },
   ]);
 
   assert.equal(button.props.iconName, 'star');
   assert.equal(button.props.iconUrl, '');
   assert.equal(button.props.verticalAlign, 'center');
+  assert.equal(button.props.borderWidth, 8);
+  assert.equal(button.props.borderColor, '#3b82f6');
+  assert.equal(button.props.hoverBackgroundColor, '');
+  assert.equal(button.props.hoverTextColor, '#ffffff');
   assert.equal(slider.props.overlayFontFamily, 'system');
   assert.equal(slider.props.overlayHeadingSize, 64);
   assert.equal(slider.props.overlayBodyAnimation, 'none');
+  assert.equal(slider.props.items[0].imagePosition, 'center top');
+  assert.equal(slider.props.items[1].imagePosition, 'center center');
   assert.equal(divider.props.style, 'solid');
   assert.equal(divider.props.design, 'wave');
   assert.equal(divider.props.width, 100);
   assert.equal(divider.props.thickness, 12);
   assert.equal(actions.props.items[0].value, '14155550100');
+  assert.equal(actions.props.items[0].icon, 'chat');
+  assert.equal(actions.props.items[0].backgroundColor, '#25D366');
   assert.equal(actions.props.items[1].value, '');
+  assert.equal(actions.props.items[1].backgroundColor, '');
   assert.equal(actions.props.position, 'custom');
   assert.equal(actions.props.customXPercent, 98);
   assert.equal(actions.props.customYPercent, 2);
   assert.equal(text.props.fontFamily, 'custom:123e4567-e89b-12d3-a456-426614174000');
+  assert.equal(image.props.widthMode, 'pixels');
+  assert.equal(image.props.widthPx, 3000);
 });

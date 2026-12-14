@@ -14,7 +14,7 @@ router.use(authenticate);
 
 const ITEM_KINDS = new Set(['page', 'form', 'blocks', 'menu']);
 
-function normalizeSections(input) {
+export function normalizeSections(input) {
   if (!Array.isArray(input)) throw new ApiError(400, '`sections` debe ser un array');
   if (input.length > 60) throw new ApiError(400, 'Máximo 60 secciones en la landing');
 

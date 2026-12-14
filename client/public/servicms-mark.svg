@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">ServiCMS</title>
+  <defs>
+    <linearGradient id="servicms-gradient" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4f46e5"/>
+      <stop offset="1" stop-color="#0f9f92"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="18" fill="url(#servicms-gradient)"/>
+  <path d="M19 45V20l26 25V20" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="6"/>
+  <circle cx="19" cy="20" r="4" fill="#b9f4e8"/>
+  <circle cx="45" cy="45" r="4" fill="#b9f4e8"/>
+</svg>

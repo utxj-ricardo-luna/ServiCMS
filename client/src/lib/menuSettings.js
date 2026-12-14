@@ -4,6 +4,7 @@
  */
 
 export const MENU_ALIGNMENTS = ['left', 'center', 'right'];
+export const MENU_TEXT_TRANSFORMS = ['none', 'uppercase', 'lowercase', 'capitalize'];
 
 export const DEFAULT_MENU_LOGO = {
   url: '',
@@ -35,6 +36,7 @@ export const DEFAULT_MENU_STYLES = {
 
 export const DEFAULT_MENU_SETTINGS = {
   align: 'left',
+  textTransform: 'none',
   sidebarPosition: 'left',
   floating: true,
   logo: DEFAULT_MENU_LOGO,
@@ -58,6 +60,7 @@ export function withMenuDefaults(settings) {
     ...DEFAULT_MENU_SETTINGS,
     ...source,
     align: MENU_ALIGNMENTS.includes(source.align) ? source.align : 'left',
+    textTransform: MENU_TEXT_TRANSFORMS.includes(source.textTransform) ? source.textTransform : 'none',
     sidebarPosition: source.sidebarPosition === 'right' ? 'right' : 'left',
     floating: source.floating !== false,
     logo: { ...DEFAULT_MENU_LOGO, ...(source.logo ?? {}) },
@@ -77,6 +80,7 @@ export function menuStyleVars(settings) {
       normalized.align === 'center' ? 'center' : normalized.align === 'right' ? 'flex-end' : 'flex-start',
     '--menu-text-align':
       normalized.align === 'center' ? 'center' : normalized.align === 'right' ? 'right' : 'left',
+    '--menu-text-transform': normalized.textTransform,
   };
 
   const map = {

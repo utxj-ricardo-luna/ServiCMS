@@ -11,6 +11,7 @@ import usersRoutes from './users.routes.js';
 import landingRoutes from './landing.routes.js';
 import publicRoutes from './public.routes.js';
 import settingsRoutes from './settings.routes.js';
+import siteAdminRoutes from './site-admin.routes.js';
 
 const router = Router();
 
@@ -31,6 +32,7 @@ router.use('/menus', menusRoutes);
 router.use('/users', usersRoutes);
 router.use('/landing', landingRoutes);
 router.use('/settings', settingsRoutes);
+router.use('/site-admin', siteAdminRoutes);
 router.use('/public', publicRoutes);
 
 export default router;

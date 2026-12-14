@@ -135,7 +135,30 @@ function ColorControl({ value, onChange, defaultColor = '#ffffff' }) {
   );
 }
 
-function ItemsEditor({ items = [], onChange, onPickMedia, label = 'Imágenes', includeSlideText = false }) {
+function ItemsEditor({
+  items = [],
+  onChange,
+  onPickMedia,
+  label = 'Imágenes',
+  includeSlideText = false,
+  blockId,
+}) {
+  const [previewWidth, setPreviewWidth] = useState(0);
+
+  useEffect(() => {
+    if (!includeSlideText || !blockId || typeof ResizeObserver === 'undefined') return undefined;
+    const preview = [...document.querySelectorAll('[data-slider-id]')].find(
+      (element) => element.getAttribute('data-slider-id') === blockId
+    );
+    if (!preview) return undefined;
+
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setPreviewWidth(Math.round(entry.contentRect.width));
+    });
+    observer.observe(preview);
+    return () => observer.disconnect();
+  }, [blockId, includeSlideText]);
+
   const add = () => {
     onPickMedia?.((media) => {
       onChange([
@@ -172,6 +195,13 @@ function ItemsEditor({ items = [], onChange, onPickMedia, label = 'Imágenes', i
         <span>{label}</span>
         <span className="badge badge--neutral">{items.length}</span>
       </div>
+      {includeSlideText && (
+        <p className="items-editor__hint">
+          {previewWidth
+            ? `Ancho actual del carrusel en el lienzo: ${previewWidth}px. Para una imagen nítida, se recomienda al menos ${previewWidth * 2}px de ancho (2×).`
+            : 'Para una imagen nítida, se recomienda un ancho de al menos el doble del ancho del carrusel.'}
+        </p>
+      )}
 
       {items.map((item, index) => (
         <div className="items-editor__row" key={item.id || item.url}>
@@ -207,6 +237,17 @@ function ItemsEditor({ items = [], onChange, onPickMedia, label = 'Imágenes', i
                   value={item.buttonLabel || ''}
                   onChange={(event) => update(index, { buttonLabel: event.target.value })}
                 />
+                <Field label="Posición de la imagen">
+                  <select
+                    className="input input--sm"
+                    value={item.imagePosition || 'center center'}
+                    onChange={(event) => update(index, { imagePosition: event.target.value })}
+                  >
+                    <option value="center center">Centro</option>
+                    <option value="center top">Centro superior</option>
+                    <option value="center bottom">Centro inferior</option>
+                  </select>
+                </Field>
               </>
             )}
             <input
@@ -474,21 +515,41 @@ export default function Inspector({
                   <option value="auto">Automático según contenedor</option>
                   <option value="container">Todo el contenedor</option>
                   <option value="percent">Por porcentaje</option>
+                  <option value="pixels">Por píxeles</option>
                 </select>
               </Field>
-              {props.widthMode === 'percent' && (
-                <Field label={`Ancho: ${Math.min(100, Math.max(10, Number(props.widthPercent) || 100))}%`}>
-                  <input
-                    type="range"
-                    min="10"
-                    max="100"
-                    step="1"
-                    value={Math.min(100, Math.max(10, Number(props.widthPercent) || 100))}
-                    onChange={(event) => setProps({ widthPercent: Number(event.target.value) })}
-                  />
-                </Field>
-              )}
+              <Field
+                label={`Ancho en píxeles: ${Math.min(3000, Math.max(1, Number(props.widthPx) || 800))} px`}
+                help="Al cambiar este valor, el ancho se configura en píxeles."
+              >
+                <input
+                  className="input"
+                  type="number"
+                  min="1"
+                  max="3000"
+                  step="1"
+                  value={Math.min(3000, Math.max(1, Number(props.widthPx) || 800))}
+                  onChange={(event) =>
+                    setProps({ widthMode: 'pixels', widthPx: Number(event.target.value) || 1 })
+                  }
+                />
+              </Field>
             </div>
+            {props.widthMode === 'percent' && (
+              <Field label={`Ancho: ${Math.min(100, Math.max(10, Number(props.widthPercent) || 100))}%`}>
+                <input
+                  type="range"
+                  min="10"
+                  max="100"
+                  step="1"
+                  value={Math.min(100, Math.max(10, Number(props.widthPercent) || 100))}
+                  onChange={(event) => setProps({ widthPercent: Number(event.target.value) })}
+                />
+              </Field>
+            )}
+            {props.widthMode === 'pixels' && (
+              <p className="field__help">La imagen conserva su proporción y se ajusta si la pantalla es más estrecha.</p>
+            )}
             <div className="grid-2">
               <Field label="Enlace">
                 <input className="input" value={props.href || ''} placeholder="/pagina o https://…" onChange={(event) => setProps({ href: event.target.value })} />
@@ -602,7 +663,23 @@ export default function Inspector({
                   <option value="bottom">Abajo</option>
                 </select>
               </Field>
+              <Field label={`Grosor del borde: ${Math.min(8, Math.max(0, Number(props.borderWidth ?? 1)))} px`}>
+                <input
+                  type="range"
+                  min="0"
+                  max="8"
+                  step="1"
+                  value={Math.min(8, Math.max(0, Number(props.borderWidth ?? 1)))}
+                  onChange={(event) => setProps({ borderWidth: Number(event.target.value) })}
+                />
+              </Field>
             </div>
+            <Field label="Color del borde">
+              <ColorControl
+                value={props.borderColor || ''}
+                onChange={(borderColor) => setProps({ borderColor })}
+              />
+            </Field>
             <Field label="Icono o imagen del botón">
               <input
                 className="input"
@@ -661,6 +738,20 @@ export default function Inspector({
                 defaultColor="#ffffff"
               />
             </Field>
+            <div className="grid-2">
+              <Field label="Fondo al pasar el cursor">
+                <ColorControl
+                  value={props.hoverBackgroundColor || ''}
+                  onChange={(hoverBackgroundColor) => setProps({ hoverBackgroundColor })}
+                />
+              </Field>
+              <Field label="Texto al pasar el cursor">
+                <ColorControl
+                  value={props.hoverTextColor || ''}
+                  onChange={(hoverTextColor) => setProps({ hoverTextColor })}
+                />
+              </Field>
+            </div>
             <Field label="Abrir en">
               <select className="input" value={props.target || '_self'} onChange={(event) => setProps({ target: event.target.value })}>
                 <option value="_self">Misma pestaña</option>
@@ -678,6 +769,7 @@ export default function Inspector({
               onPickMedia={onPickMedia}
               label="Diapositivas"
               includeSlideText
+              blockId={block.id}
             />
             <div className="grid-2">
               <Field label="Efecto">
@@ -1322,6 +1414,24 @@ export default function Inspector({
                         value={item.label || ''}
                         maxLength={80}
                         onChange={(event) => updateFloatingAction(item.id, { label: event.target.value })}
+                      />
+                    </Field>
+                    <Field label="Icono" help="Usa un emoji, símbolo o nombre de Material Symbols, por ejemplo: home.">
+                      <input
+                        className="input"
+                        value={item.icon ?? ''}
+                        maxLength={40}
+                        placeholder="Automático"
+                        onChange={(event) => updateFloatingAction(item.id, { icon: event.target.value })}
+                      />
+                    </Field>
+                    <Field label="Color de fondo del botón">
+                      <ColorControl
+                        value={item.backgroundColor ?? ''}
+                        defaultColor="#4f46e5"
+                        onChange={(backgroundColor) =>
+                          updateFloatingAction(item.id, { backgroundColor })
+                        }
                       />
                     </Field>
                     <Field label={isSocial ? 'URL del perfil' : item.type === 'email' ? 'Correo' : 'Teléfono'}>

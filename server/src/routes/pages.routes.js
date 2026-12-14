@@ -31,6 +31,7 @@ const createSchema = z.object({
   title: z.string().trim().min(1, 'El título es obligatorio').max(200),
   slug: z.string().trim().max(160).optional(),
   excerpt: z.string().max(2000).optional(),
+  cover_media_id: z.string().uuid().nullish(),
   status: z.enum(['draft', 'published']).optional(),
   template: z.string().max(60).optional(),
   blocks: z.array(z.any()).optional(),
@@ -64,6 +65,24 @@ async function loadPageCategories(pageId) {
     [pageId]
   );
   return rows;
+}
+
+async function assertImageMediaExists(client, mediaId) {
+  if (!mediaId) return;
+  const { rowCount } = await client.query(
+    "SELECT 1 FROM media WHERE id = $1 AND mime_type LIKE 'image/%'",
+    [mediaId]
+  );
+  if (rowCount === 0) throw new ApiError(400, 'La imagen de portada no existe o no es una imagen');
+}
+
+async function loadPageCover(mediaId) {
+  if (!mediaId) return null;
+  const { rows } = await query(
+    'SELECT id, public_url, thumbnail_url, alt_text FROM media WHERE id = $1',
+    [mediaId]
+  );
+  return rows[0] ?? null;
 }
 
 /* ── Listado ─────────────────────────────────────────────────────────────── */
@@ -159,6 +178,7 @@ router.get(
     if (!page) throw new ApiError(404, 'Página no encontrada');
 
     page.categories = await loadPageCategories(page.id);
+    page.cover_media = await loadPageCover(page.cover_media_id);
     res.json({ data: page });
   })
 );
@@ -178,16 +198,19 @@ router.post(
     const page = await withTransaction(async (client) => {
       const slug = await uniqueSlug(client, 'pages', payload.slug || payload.title);
       const status = payload.status ?? 'draft';
+      const coverMediaId = payload.cover_media_id ?? null;
+      await assertImageMediaExists(client, coverMediaId);
 
       const { rows } = await client.query(
-        `INSERT INTO pages (title, slug, excerpt, status, template, blocks, settings, seo,
+        `INSERT INTO pages (title, slug, excerpt, cover_media_id, status, template, blocks, settings, seo,
                             published_at, created_by, updated_by)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$10)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11)
          RETURNING *`,
         [
           payload.title,
           slug,
           payload.excerpt ?? '',
+          coverMediaId,
           status,
           payload.template ?? 'default',
           JSON.stringify(blocks),
@@ -218,6 +241,7 @@ router.post(
     });
 
     page.categories = await loadPageCategories(page.id);
+    page.cover_media = await loadPageCover(page.cover_media_id);
     res.status(201).json({ data: page });
   })
 );
@@ -242,6 +266,11 @@ router.put(
       const current = currentResult.rows[0];
       if (!current) throw new ApiError(404, 'Página no encontrada');
 
+      const coverMediaId = payload.cover_media_id !== undefined
+        ? payload.cover_media_id
+        : current.cover_media_id;
+      await assertImageMediaExists(client, coverMediaId);
+
       const status = payload.status ?? current.status;
       const slug = payload.slug !== undefined && payload.slug !== current.slug
         ? await uniqueSlug(client, 'pages', payload.slug, current.id)
@@ -249,15 +278,16 @@ router.put(
 
       const { rows } = await client.query(
         `UPDATE pages
-            SET title = $1, slug = $2, excerpt = $3, status = $4, template = $5,
-                blocks = $6, settings = $7, seo = $8, published_at = $9,
-                updated_by = $10, version = version + 1
-          WHERE id = $11
+            SET title = $1, slug = $2, excerpt = $3, cover_media_id = $4,
+                status = $5, template = $6, blocks = $7, settings = $8, seo = $9,
+                published_at = $10, updated_by = $11, version = version + 1
+          WHERE id = $12
           RETURNING *`,
         [
           payload.title ?? current.title,
           slug,
           payload.excerpt ?? current.excerpt,
+          coverMediaId,
           status,
           payload.template ?? current.template,
           JSON.stringify(payload.blocks ?? current.blocks),
@@ -290,6 +320,7 @@ router.put(
     });
 
     updated.categories = await loadPageCategories(updated.id);
+    updated.cover_media = await loadPageCover(updated.cover_media_id);
     res.json({ data: updated });
   })
 );
@@ -310,13 +341,14 @@ router.post(
 
       const slug = await uniqueSlug(client, 'pages', `${original.slug}-copia`);
       const inserted = await client.query(
-        `INSERT INTO pages (title, slug, excerpt, status, template, blocks, settings, seo, created_by, updated_by)
-         VALUES ($1,$2,$3,'draft',$4,$5,$6,$7,$8,$8)
+        `INSERT INTO pages (title, slug, excerpt, cover_media_id, status, template, blocks, settings, seo, created_by, updated_by)
+         VALUES ($1,$2,$3,$4,'draft',$5,$6,$7,$8,$9,$9)
          RETURNING *`,
         [
           `${original.title} (copia)`,
           slug,
           original.excerpt,
+          original.cover_media_id,
           original.template,
           JSON.stringify(original.blocks),
           JSON.stringify(original.settings),
@@ -336,6 +368,7 @@ router.post(
     });
 
     copy.categories = await loadPageCategories(copy.id);
+    copy.cover_media = await loadPageCover(copy.cover_media_id);
     res.status(201).json({ data: copy });
   })
 );

@@ -3,9 +3,10 @@ import { Link, useParams } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import BlockEditor from '../builder/BlockEditor.jsx';
 import BackgroundSettings from '../builder/BackgroundSettings.jsx';
+import MediaPicker from '../components/MediaPicker.jsx';
 import { Badge, Field, Loading, Notice } from './ui.jsx';
 
-function PageSettings({ page, categories, onUpdate }) {
+function PageSettings({ page, categories, onUpdate, onPickCover }) {
   const settings = page.settings ?? {};
   const background = settings.background ?? {};
 
@@ -42,6 +43,31 @@ function PageSettings({ page, categories, onUpdate }) {
             value={page.excerpt ?? ''}
             onChange={(event) => onUpdate({ excerpt: event.target.value })}
           />
+        </Field>
+        <Field label="Imagen para listados" help="Se mostrará en las tarjetas de categoría. Si no eliges una, se usará la imagen de la categoría.">
+          {page.cover_media?.public_url ? (
+            <div className="media-field__preview">
+              <img
+                src={page.cover_media.thumbnail_url || page.cover_media.public_url}
+                alt={page.cover_media.alt_text || ''}
+              />
+              <button type="button" className="btn btn--outline btn--sm" onClick={onPickCover}>
+                Cambiar
+              </button>
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => onUpdate({ cover_media_id: null, cover_media: null })}
+              >
+                Quitar
+              </button>
+            </div>
+          ) : (
+            <button type="button" className="media-field__empty" onClick={onPickCover}>
+              <span>🖼️</span>
+              Seleccionar imagen de portada
+            </button>
+          )}
         </Field>
         <Field label="Estado">
           <select className="input" value={page.status} onChange={(event) => onUpdate({ status: event.target.value })}>
@@ -104,6 +130,7 @@ export default function PageBuilder() {
   const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [coverPickerOpen, setCoverPickerOpen] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -161,6 +188,7 @@ export default function PageBuilder() {
         settings: page.settings ?? {},
         seo: page.seo ?? {},
         category_ids: (page.categories ?? []).map((category) => category.id),
+        cover_media_id: page.cover_media_id ?? null,
       });
       setPage(response.data);
       setBlocks(response.data.blocks ?? []);
@@ -224,7 +252,23 @@ export default function PageBuilder() {
             page={page}
             categories={categories}
             onUpdate={updatePage}
+            onPickCover={() => setCoverPickerOpen(true)}
           />
+        }
+      />
+      <MediaPicker
+        open={coverPickerOpen}
+        onClose={() => setCoverPickerOpen(false)}
+        onSelect={(media) =>
+          updatePage({
+            cover_media_id: media.id,
+            cover_media: {
+              id: media.id,
+              public_url: media.public_url,
+              thumbnail_url: media.thumbnail_url,
+              alt_text: media.alt_text,
+            },
+          })
         }
       />
     </div>

@@ -1,0 +1,26 @@
+{
+  "format": "servicms-theme",
+  "schemaVersion": 1,
+  "slug": "servicms-default",
+  "name": "ServiCMS Default",
+  "version": "0.1.0",
+  "description": "Scaffold accesible y adaptable para crear temas de ServiCMS.",
+  "author": {
+    "name": "Soporte Servitec",
+    "url": "https://git.soporte-servitec.com/rlunas/ServiCMS"
+  },
+  "license": "AGPL-3.0-only",
+  "repository": "https://git.soporte-servitec.com/rlunas/ServiCMS",
+  "compatibility": {
+    "servicms": ">=1.0.0 <2.0.0"
+  },
+  "entryPoints": {
+    "home": "Home.jsx",
+    "page": "Page.jsx"
+  },
+  "capabilities": [
+    "landing-sections",
+    "page-blocks",
+    "responsive-layout"
+  ]
+}

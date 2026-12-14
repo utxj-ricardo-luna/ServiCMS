@@ -14,7 +14,7 @@ const FIELD_TYPES = new Set([
   'text', 'email', 'tel', 'number', 'textarea', 'file', 'select', 'checkbox', 'date',
 ]);
 
-function normalizeFields(input) {
+export function normalizeFields(input) {
   if (!Array.isArray(input)) throw new ApiError(400, '`fields` debe ser un array');
   if (input.length > 60) throw new ApiError(400, 'Máximo 60 campos por formulario');
 
@@ -57,7 +57,7 @@ function normalizeFields(input) {
   });
 }
 
-function normalizeSettings(input = {}) {
+export function normalizeSettings(input = {}) {
   const recipients = Array.isArray(input.recipients)
     ? input.recipients
         .filter((value) => typeof value === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))

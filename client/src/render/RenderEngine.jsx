@@ -5,6 +5,7 @@ import { isInternalHref, safeHref } from '../lib/format.js';
 import { api } from '../lib/api.js';
 import { blockFrameStyle, blockSpacingStyle, imageWidthStyle } from '../builder/blockStyle.js';
 import { fontFamilyCss } from '../lib/siteTheme.js';
+import FloatingActionIcon from '../components/FloatingActionIcon.jsx';
 import Divider from '../builder/Divider.jsx';
 import PublicForm from './PublicForm.jsx';
 
@@ -243,10 +244,18 @@ function ButtonBlock({ props = {} }) {
   if (!props.label) return null;
   const className = `btn btn--${props.variant || 'primary'}`;
   const verticalAlign = ['top', 'center', 'bottom'].includes(props.verticalAlign) ? props.verticalAlign : 'top';
-  const wrapper = `block-button block-button--${props.align || 'left'} block-button--vertical-${verticalAlign}`;
+  const wrapper = `block-button block-button--${props.align || 'left'} block-button--vertical-${verticalAlign} ${
+    props.backgroundColor ? 'block-button--custom-bg' : ''
+  } ${props.textColor ? 'block-button--custom-text' : ''} ${
+    props.hoverBackgroundColor ? 'block-button--custom-hover-bg' : ''
+  } ${props.hoverTextColor ? 'block-button--custom-hover-text' : ''}`;
   const buttonStyle = {
-    backgroundColor: props.backgroundColor || undefined,
-    color: props.textColor || undefined,
+    '--button-bg': props.backgroundColor || undefined,
+    '--button-text': props.textColor || undefined,
+    '--button-hover-bg': props.hoverBackgroundColor || undefined,
+    '--button-hover-text': props.hoverTextColor || undefined,
+    borderWidth: props.borderWidth === undefined ? undefined : `${props.borderWidth}px`,
+    borderColor: props.borderColor || undefined,
   };
   const content = (
     <>
@@ -324,15 +333,6 @@ function SlideOverlay({ item, props }) {
   );
 }
 
-const FLOATING_ACTION_ICONS = {
-  whatsapp: '◉',
-  email: '✉',
-  phone: '☎',
-  facebook: 'f',
-  x: '𝕏',
-  instagram: '◎',
-};
-
 function floatingActionHref(item) {
   const value = String(item.value || '').trim();
   if (!value) return null;
@@ -381,11 +381,16 @@ function FloatingActionsBlock({ props = {} }) {
             href={item.href}
             target={external ? '_blank' : undefined}
             rel={external ? 'noopener noreferrer' : undefined}
+            style={{ backgroundColor: item.backgroundColor || undefined }}
             aria-label={item.label || item.type}
             title={item.label || item.type}
             key={item.id || `${item.type}-${index}`}
           >
-            <span aria-hidden="true">{FLOATING_ACTION_ICONS[item.type] || '↗'}</span>
+            <FloatingActionIcon
+              type={item.type}
+              name={item.icon}
+              className="block-floating-actions__icon"
+            />
             <span className="block-floating-actions__label">{item.label || item.type}</span>
           </a>
         );
@@ -447,7 +452,12 @@ function SliderBlock({ props = {} }) {
         >
           {items.map((item, itemIndex) => (
             <div className="block-slider__slide" key={item.id || item.url}>
-              <img src={item.url} alt={item.alt || ''} loading={itemIndex === 0 ? 'eager' : 'lazy'} />
+              <img
+                src={item.url}
+                alt={item.alt || ''}
+                loading={itemIndex === 0 ? 'eager' : 'lazy'}
+                style={{ objectPosition: item.imagePosition || 'center center' }}
+              />
               <SlideOverlay item={item} props={props} />
             </div>
           ))}
@@ -459,7 +469,12 @@ function SliderBlock({ props = {} }) {
             style={{ transitionDuration: `${transition}ms` }}
             key={item.id || item.url}
           >
-            <img src={item.url} alt={item.alt || ''} loading={itemIndex === 0 ? 'eager' : 'lazy'} />
+            <img
+              src={item.url}
+              alt={item.alt || ''}
+              loading={itemIndex === 0 ? 'eager' : 'lazy'}
+              style={{ objectPosition: item.imagePosition || 'center center' }}
+            />
             <SlideOverlay item={item} props={props} />
           </div>
         ))
@@ -531,7 +546,11 @@ function GalleryBlock({ props = {} }) {
             onClick={() => props.lightbox !== false && setLightbox(itemIndex)}
             aria-label={item.alt || `Abrir imagen ${itemIndex + 1}`}
           >
-            <img src={item.url} alt={item.alt || ''} loading="lazy" />
+            <img
+              src={item.url}
+              alt={item.alt || ''}
+              loading="lazy"
+            />
           </button>
         ))}
       </div>

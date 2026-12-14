@@ -1,8 +1,20 @@
 {
-  "name": "cms-pern",
+  "name": "servicms",
   "version": "1.0.0",
-  "private": true,
-  "description": "CMS autoadministrable PERN con Page Builder, medios locales y landing modular",
+  "description": "ServiCMS: CMS modular extensible basado en Node.js, PostgreSQL y React",
+  "author": "Soporte Servitec",
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "https://git.soporte-servitec.com/rlunas/ServiCMS.git"
+  },
+  "homepage": "https://github.com/utxj-ricardo-luna/ServiCMS#readme",
+  "bugs": {
+    "url": "https://github.com/utxj-ricardo-luna/ServiCMS/issues"
+  },
+  "funding": {
+    "url": "https://github.com/sponsors/utxj-ricardo-luna"
+  },
   "scripts": {
     "install:all": "npm --prefix server install && npm --prefix client install",
     "setup": "npm --prefix server run setup",

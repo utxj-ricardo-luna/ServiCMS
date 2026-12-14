@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-/** Raíz del repositorio (CreateSite/) — server/src/config → ../../.. */
+/** Raíz del repositorio — server/src/config → ../../.. */
 export const ROOT_DIR = path.resolve(__dirname, '../../..');
 
 dotenv.config({ path: path.join(ROOT_DIR, '.env') });
@@ -106,6 +106,11 @@ export const config = Object.freeze({
     ]),
   }),
 
+  backup: Object.freeze({
+    maxUploadBytes: int('MAX_BACKUP_MB', 512) * 1024 * 1024,
+    maxExpandedBytes: int('MAX_BACKUP_EXPANDED_MB', 2048) * 1024 * 1024,
+  }),
+
   forms: Object.freeze({
     maxFileBytes: int('FORM_MAX_FILE_MB', 10) * 1024 * 1024,
     maxFiles: int('FORM_MAX_FILES', 5),
@@ -123,7 +128,7 @@ export const config = Object.freeze({
   }),
 
   mail: Object.freeze({
-    from: str('MAIL_FROM', 'CMS <no-reply@localhost>'),
+    from: str('MAIL_FROM', 'ServiCMS <no-reply@localhost>'),
     to: str('MAIL_TO'),
   }),
 
@@ -131,7 +136,7 @@ export const config = Object.freeze({
     adminName: str('ADMIN_NAME', 'Administrador'),
     adminEmail: str('ADMIN_EMAIL', 'admin@example.com'),
     adminPassword: str('ADMIN_PASSWORD'),
-    siteName: str('SITE_NAME', 'Mi CMS'),
+    siteName: str('SITE_NAME', 'ServiCMS'),
     siteTagline: str('SITE_TAGLINE', ''),
   }),
 });

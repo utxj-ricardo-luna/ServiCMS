@@ -1,7 +1,14 @@
 {
-  "name": "cms-client",
+  "name": "servicms-client",
   "version": "1.0.0",
   "private": true,
+  "author": "Soporte Servitec",
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "https://git.soporte-servitec.com/rlunas/ServiCMS.git"
+  },
+  "homepage": "https://github.com/utxj-ricardo-luna/ServiCMS#readme",
   "type": "module",
   "scripts": {
     "dev": "vite",

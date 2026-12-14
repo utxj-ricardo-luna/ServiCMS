@@ -1,6 +1,12 @@
-# CMS PERN modular
+# ServiCMS
 
-CMS autoadministrable construido con **PostgreSQL + Express + React (Vite) + Node.js**. Incluye sitio público en `/`, panel privado en `/admin/*`, constructor visual de páginas por bloques, biblioteca de medios local, formularios con envío por correo y un constructor de landing por secciones.
+**ServiCMS** es un CMS moderno, extensible y preparado para integraciones **AI-Native**, construido con **Node.js, Express, PostgreSQL y React (Vite)**. Fue creado y es mantenido por **Soporte Servitec**, con dirección fundadora de **Ricardo Luna Santos**. Incluye un sitio público, panel de administración, constructores visuales, biblioteca de medios y formularios.
+
+El núcleo actual no depende de un proveedor de IA: su API y arquitectura modular sirven como base para integrar asistentes y automatizaciones sin imponer servicios externos.
+
+**Repositorios oficiales:** [Forgejo (desarrollo principal)](https://git.soporte-servitec.com/rlunas/ServiCMS) · [GitHub (espejo público y colaboración)](https://github.com/utxj-ricardo-luna/ServiCMS)
+
+**Licencia:** GNU AGPLv3 para la comunidad; Soporte Servitec ofrece licenciamiento comercial alternativo para quienes necesiten otros términos. Consulta [Licenciamiento dual](#licenciamiento-dual).
 
 Todo el contenido estructurado (páginas, landing, formularios, menús) se guarda como **JSONB** en PostgreSQL. Los archivos se almacenan en **disco local** mediante Multer y se sirven desde `/media`.
 
@@ -25,13 +31,24 @@ El sitio público resuelve `/` (landing) y `/:slug` (páginas publicadas) con un
 ## 2. Estructura del proyecto
 
 ```text
-CreateSite/
+ServiCMS/
 ├─ .env                      # Configuración única (backend + Vite)
 ├─ .env.example              # Catálogo de variables para copiar
 ├─ .gitignore
 ├─ README.md
+├─ ARCHITECTURE.md
+├─ CONTRIBUTING.md
+├─ NOTICE
+├─ LICENSE
+├─ .github/
+│  └─ FUNDING.yml
 ├─ database/
 │  └─ schema.sql             # Esquema PostgreSQL completo e idempotente
+├─ themes/
+│  └─ servicms-default/      # Tema base (scaffold comunitario)
+├─ templates/
+│  ├─ README.md              # Formato de plantillas importables
+│  └─ starter/manifest.json  # Ejemplo descargable de contenido
 ├─ server/
 │  ├─ package.json
 │  └─ src/
@@ -48,6 +65,7 @@ CreateSite/
 │     │  └─ error.js
 │     ├─ routes/
 │     │  ├─ index.js         # Monta /api/*
+│     │  ├─ site-admin.routes.js # Respaldos, importación y reinicio
 │     │  ├─ auth.routes.js
 │     │  ├─ media.routes.js
 │     │  ├─ categories.routes.js
@@ -59,6 +77,7 @@ CreateSite/
 │     │  └─ public.routes.js # Sitio público y envío de formularios
 │     ├─ services/
 │     │  ├─ media.service.js
+│     │  ├─ site-archive.service.js
 │     │  └─ mailer.service.js
 │     └─ utils/
 │        ├─ blocks.js        # Normalización/validación de bloques
@@ -74,7 +93,7 @@ CreateSite/
 │     ├─ styles.css
 │     ├─ auth/               # AuthContext, ProtectedRoute
 │     ├─ lib/                # api, format, hooks
-│     ├─ components/         # MediaPicker
+│     ├─ components/         # MediaPicker, iconos e interacciones compartidas
 │     ├─ builder/            # Motor del Page Builder (dnd-kit)
 │     │  ├─ blockRegistry.js
 │     │  ├─ blockTree.js
@@ -106,15 +125,15 @@ CreateSite/
 # Con un usuario administrador de PostgreSQL
 psql -U postgres -h 127.0.0.1 -d postgres
 
-CREATE ROLE cms_user LOGIN PASSWORD 'cms_pass';
-CREATE DATABASE cms_db OWNER cms_user;
+CREATE ROLE servicms_user LOGIN PASSWORD 'REEMPLAZA_ESTA_CLAVE';
+CREATE DATABASE servicms_db OWNER servicms_user;
 \q
 ```
 
 La conexión por defecto está en `.env`:
 
 ```env
-DATABASE_URL=postgresql://cms_user:cms_pass@127.0.0.1:5432/cms_db
+DATABASE_URL=postgresql://servicms_user:REEMPLAZA_ESTA_CLAVE@127.0.0.1:5432/servicms_db
 ```
 
 ### 3.2 Configurar el entorno
@@ -198,6 +217,27 @@ npm run build
 npm start
 ```
 
+### 3.7 Respaldos y plantillas
+
+En **Administrador → Sistema → Respaldos y plantillas**:
+
+- **Descargar respaldo ZIP** exporta páginas, categorías, asociaciones, landing, menús, formularios, configuración y los medios que utiliza el contenido.
+- **Subir y aplicar ZIP** reemplaza contenido/configuración/medios actuales; conserva las cuentas, pero no importa contraseñas ni envíos de formularios. Escribe `REEMPLAZAR` en la confirmación.
+- **Dejar sitio en blanco** elimina contenido, configuración, medios y permisos granulares; conserva las cuentas de usuario. Escribe `BORRAR` para confirmar.
+- **Descargar ejemplo** obtiene una plantilla starter en el mismo formato portable.
+
+Los ZIP tienen un manifiesto `manifest.json` versionado y guardan sus archivos bajo `media/`. El importador valida el formato, las rutas, los tamaños y los tipos de archivo. El tamaño comprimido se configura con `MAX_BACKUP_MB` y el máximo descomprimido con `MAX_BACKUP_EXPANDED_MB`.
+
+En bases anteriores a las portadas de página, la exportación tolera que falte `cover_media_id` y respalda esas portadas como `null`. Para habilitar su persistencia al editar páginas, aplica la migración idempotente desde la raíz:
+
+```bash
+npm --prefix server run db:schema
+```
+
+Esta migración añade la referencia de imagen de portada; no elimina páginas ni datos existentes. Reinicia el servidor API después de actualizar el código.
+
+Para desarrollar plantillas, revisa [`templates/README.md`](./templates/README.md) y usa [`templates/starter/manifest.json`](./templates/starter/manifest.json) como ejemplo. Importar una plantilla también reemplaza el contenido actual; descarga un respaldo antes de aplicarla.
+
 ---
 
 ## 4. Variables de entorno
@@ -237,7 +277,9 @@ El catálogo completo está en `.env.example`. Resumen:
 
 | Variable | Descripción |
 | --- | --- |
-| `MEDIA_ROOT` | Ruta absoluta o relativa a la raíz. Producción: `/var/www/cms-media`. |
+| `MEDIA_ROOT` | Ruta absoluta o relativa a la raíz. Producción: `/var/www/servicms-media`. |
+| `MAX_BACKUP_MB` | Tamaño comprimido máximo de un ZIP de respaldo (512 MB por defecto). |
+| `MAX_BACKUP_EXPANDED_MB` | Tamaño máximo total al descomprimir (2048 MB por defecto). |
 | `MEDIA_URL_PREFIX` | Prefijo público; por defecto `/media`. |
 | `MAX_UPLOAD_MB`, `MAX_UPLOAD_FILES` | Límites de la carga masiva. |
 | `THUMBNAIL_WIDTH`, `THUMBNAIL_QUALITY` | Miniaturas WebP con `sharp`. |
@@ -312,7 +354,7 @@ En producción puedes dejar que Nginx sirva `/media/` directamente para descarga
 
 ```nginx
 location /media/ {
-    alias /var/www/cms-media/;
+    alias /var/www/servicms-media/;
     add_header Cache-Control "public, max-age=2592000, immutable";
     add_header X-Content-Type-Options nosniff;
     try_files $uri =404;
@@ -637,6 +679,10 @@ Todas las respuestas usan `{ "data": ... }` y los errores `{ "error": { "message
 | `GET` | `/api/public/pages/:slug` | Público |
 | `GET` | `/api/public/forms/:id` | Público |
 | `POST` | `/api/public/forms/:id/submit` | Público (rate limited) |
+| `GET` | `/api/site-admin/backup` | Solo `admin` |
+| `GET` | `/api/site-admin/example-template` | Solo `admin` |
+| `POST` | `/api/site-admin/import` | Solo `admin`; confirma reemplazo |
+| `POST` | `/api/site-admin/reset` | Solo `admin`; confirma borrado |
 | `GET` | `/api/health` | Público |
 
 ---
@@ -651,6 +697,8 @@ Todas las respuestas usan `{ "data": ... }` y los errores `{ "error": { "message
 - HTML de bloques saneado en servidor (`sanitize-html`) y en cliente (`DOMPurify`).
 - Validación de MIME, firma real del archivo, tamaño y ruta; sin SVG por defecto. La extensión de almacenamiento se genera desde el tipo permitido, nunca desde el nombre enviado por el usuario.
 - Los archivos se sirven con `X-Content-Type-Options: nosniff`; HTML/SVG no está permitido por defecto y los archivos deben coincidir con su tipo declarado.
+- Los ZIP de ServiCMS validan rutas y contenido multimedia; las importaciones requieren confirmación administrativa. Los respaldos no contienen cuentas ni envíos de formularios.
+- ServiCMS se distribuye bajo GNU AGPLv3; consulta [`LICENSE`](./LICENSE) y [`NOTICE`](./NOTICE).
 
 Checklist antes de publicar:
 
@@ -674,8 +722,8 @@ npm --prefix client install
 npm --prefix client run build
 
 # 2. Medios
-sudo mkdir -p /var/www/cms-media
-sudo chown -R www-data:www-data /var/www/cms-media
+sudo mkdir -p /var/www/servicms-media
+sudo chown -R www-data:www-data /var/www/servicms-media
 
 # 3. Variables
 cp .env.example .env
@@ -685,18 +733,18 @@ cp .env.example .env
 npm --prefix server run setup
 ```
 
-`/etc/systemd/system/cms.service`:
+`/etc/systemd/system/servicms.service`:
 
 ```ini
 [Unit]
-Description=CMS PERN
+Description=ServiCMS
 After=network.target postgresql.service
 
 [Service]
 Type=simple
 User=www-data
-WorkingDirectory=/var/www/CreateSite/server
-EnvironmentFile=/var/www/CreateSite/.env
+WorkingDirectory=/var/www/servicms/server
+EnvironmentFile=/var/www/servicms/.env
 ExecStart=/usr/bin/node src/server.js
 Restart=always
 RestartSec=5
@@ -705,17 +753,17 @@ RestartSec=5
 WantedBy=multi-user.target
 ```
 
-`/etc/nginx/sites-available/cms`:
+`/etc/nginx/sites-available/servicms`:
 
 ```nginx
 server {
     listen 80;
-    server_name cms.example.com;
+    server_name servicms.example.com;
 
-    client_max_body_size 110M;
+    client_max_body_size 520M;
 
     location /media/ {
-        alias /var/www/cms-media/;
+        alias /var/www/servicms-media/;
         add_header Cache-Control "public, max-age=2592000, immutable";
         add_header X-Content-Type-Options nosniff;
         try_files $uri =404;
@@ -734,8 +782,8 @@ server {
 
 ```bash
 sudo systemctl daemon-reload
-sudo systemctl enable --now cms
-sudo ln -s /etc/nginx/sites-available/cms /etc/nginx/sites-enabled/cms
+sudo systemctl enable --now servicms
+sudo ln -s /etc/nginx/sites-available/servicms /etc/nginx/sites-enabled/servicms
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
@@ -781,4 +829,35 @@ sudo nginx -t && sudo systemctl reload nginx
 - La landing activa es única: un índice parcial en PostgreSQL garantiza una sola fila con `is_active = true`.
 - La categoría “Por defecto” también es única por índice parcial; el servidor la crea si no existe.
 - En desarrollo los correos se registran en consola si no hay SMTP; las entradas de formulario se guardan igualmente.
-- Los medios de desarrollo viven en `server/storage/media/` (ignorado por git). En producción usa una ruta fuera del repositorio, por ejemplo `/var/www/cms-media`.
+- Los medios de desarrollo viven en `server/storage/media/` (ignorado por git). En producción usa una ruta fuera del repositorio, por ejemplo `/var/www/servicms-media`.
+- Los paquetes nuevos se guardan en la raíz ZIP con `format: "servicms-site"` y `version: 1`; el importador también acepta el formato anterior `nodepress-site` para conservar compatibilidad con respaldos existentes.
+- Las plantillas no incluyen cuentas, secretos ni envíos; para crear una, parte de `templates/starter/manifest.json` y documenta cualquier medio requerido.
+
+---
+
+## 15. Licenciamiento dual
+
+ServiCMS se ofrece a la comunidad bajo la **GNU Affero General Public License v3.0 (AGPL-3.0-only)**. La licencia permite usar, estudiar, modificar y redistribuir el proyecto conforme a sus términos, incluidos los requisitos aplicables cuando se ofrece una versión modificada a través de una red. Lee el texto completo en [`LICENSE`](./LICENSE).
+
+Soporte Servitec puede ofrecer una licencia comercial con términos alternativos para organizaciones que necesiten distribuir o modificar ServiCMS sin las obligaciones de publicación aplicables de la AGPL. Consulta antes de iniciar ese uso:
+
+- **Licencias comerciales:** [ricardolunasan@gmail.com](mailto:ricardolunasan@gmail.com)
+- **Titular y atribución del proyecto:** [`NOTICE`](./NOTICE)
+
+La licencia comercial cubre únicamente los derechos que Soporte Servitec puede licenciar; dependencias y otros componentes de terceros mantienen sus propias licencias. La opción comercial es alternativa a la AGPL, no elimina los derechos que esta concede a quienes cumplen sus condiciones.
+
+## 16. Patrocinio y donaciones
+
+El apoyo ayuda a financiar mantenimiento, documentación, accesibilidad y nuevas funciones. Puedes patrocinar a Soporte Servitec mediante [GitHub Sponsors](https://github.com/sponsors/utxj-ricardo-luna) cuando el perfil tenga habilitado el programa. Para otras modalidades de patrocinio o donación, escribe a [ricardolunasan@gmail.com](mailto:ricardolunasan@gmail.com?subject=Patrocinio%20de%20ServiCMS).
+
+La configuración del botón de patrocinio está en [`.github/FUNDING.yml`](./.github/FUNDING.yml).
+
+## 17. Comunidad y contribuciones
+
+- **Desarrollo principal:** [Forgejo de Soporte Servitec](https://git.soporte-servitec.com/rlunas/ServiCMS)
+- **Issues y pull requests comunitarios:** [GitHub](https://github.com/utxj-ricardo-luna/ServiCMS)
+- **Guía para colaborar y CLA:** [`CONTRIBUTING.md`](./CONTRIBUTING.md)
+- **Mapa técnico del código:** [`ARCHITECTURE.md`](./ARCHITECTURE.md)
+- **Scaffold de temas:** [`themes/servicms-default/`](./themes/servicms-default/)
+
+El directorio `themes/` aporta un punto de partida para crear temas. El cargador dinámico de temas aún no forma parte del runtime; mientras tanto, la presentación activa se configura desde Apariencia y los componentes base documentan el contrato propuesto.

@@ -1,5 +1,5 @@
 -- =============================================================================
---  CMS PERN — Esquema PostgreSQL
+--  ServiCMS — Esquema PostgreSQL
 --  Ejecutar:  psql "$DATABASE_URL" -f database/schema.sql
 --  PostgreSQL 14+ (usa gen_random_uuid() nativo y enums/JSONB/índices parciales)
 -- =============================================================================
@@ -156,6 +156,7 @@ CREATE TABLE IF NOT EXISTS pages (
   title        text NOT NULL,
   slug         text NOT NULL UNIQUE,
   excerpt      text NOT NULL DEFAULT '',
+  cover_media_id uuid REFERENCES media(id) ON DELETE SET NULL,
   status       page_status NOT NULL DEFAULT 'draft',
   template     text NOT NULL DEFAULT 'default',
   blocks       jsonb NOT NULL DEFAULT '[]'::jsonb,
@@ -171,6 +172,9 @@ CREATE TABLE IF NOT EXISTS pages (
   CONSTRAINT pages_settings_is_object CHECK (jsonb_typeof(settings) = 'object'),
   CONSTRAINT pages_seo_is_object CHECK (jsonb_typeof(seo) = 'object')
 );
+
+ALTER TABLE pages
+  ADD COLUMN IF NOT EXISTS cover_media_id uuid REFERENCES media(id) ON DELETE SET NULL;
 
 CREATE INDEX IF NOT EXISTS pages_status_idx ON pages (status);
 CREATE INDEX IF NOT EXISTS pages_updated_idx ON pages (updated_at DESC);
@@ -296,9 +300,13 @@ CREATE TRIGGER site_settings_set_updated_at
 -- Datos base del sitio (idempotente).
 INSERT INTO site_settings (key, value)
 VALUES
-  ('site_name',    '"Mi CMS"'::jsonb),
+  ('site_name',    '"ServiCMS"'::jsonb),
   ('site_tagline', '"Contenido administrable, diseño sin límites"'::jsonb)
 ON CONFLICT (key) DO NOTHING;
+
+UPDATE site_settings
+   SET value = '"ServiCMS"'::jsonb
+ WHERE key = 'site_name' AND value = '"NodePress"'::jsonb;
 
 -- Categoría por defecto (idempotente). El resto lo completa el seed de Node.
 INSERT INTO categories (title, slug, description, is_default)

@@ -1,6 +1,6 @@
 import DOMPurify from 'dompurify';
 import { useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { SiteProvider, useSite } from './SiteContext.jsx';
 import { isInternalHref, safeHref } from '../lib/format.js';
 import { menuStyleVars, withMenuDefaults } from '../lib/menuSettings.js';
@@ -102,7 +102,7 @@ function BrandLink({ site, settings }) {
       style={logo.url ? { maxHeight: `${logo.height}px` } : undefined}
     />
   ) : (
-    <span className="public-brand__name">{site.name || 'Mi CMS'}</span>
+    <span className="public-brand__name">{site.name || 'ServiCMS'}</span>
   );
 
   if (isInternalHref(href)) {
@@ -182,11 +182,14 @@ function Topbar({ settings }) {
 
 function PublicShell() {
   const { site, menus, loading } = useSite();
+  const location = useLocation();
   const [headerOpen, setHeaderOpen] = useState(false);
   const sidebar = menus.sidebar;
   const hasSidebar = Boolean(sidebar?.items?.length);
 
   const headerSettings = withMenuDefaults(menus.header?.settings);
+  const isFloatingLandingHeader =
+    location.pathname === '/' && Boolean(menus.header) && headerSettings.floating;
   const sidebarSettings = withMenuDefaults(menus.sidebar?.settings);
   const footerSettings = withMenuDefaults(menus.footer?.settings);
   const theme = withThemeDefaults(site.theme);
@@ -206,7 +209,11 @@ function PublicShell() {
   return (
     <div className="public-app" data-theme={theme.mode} style={themeStyleVars(theme)}>
       <style>{fontFaceCss(theme.customFonts)}</style>
-      <header className="public-header" style={menuStyleVars(menus.header?.settings)}>
+      <div className="landing-floating-menu-root" />
+      <header
+        className={`public-header ${isFloatingLandingHeader ? 'public-header--floating' : ''}`}
+        style={menuStyleVars(menus.header?.settings)}
+      >
         <Topbar settings={headerSettings} />
         <div className={`public-header__inner public-header__inner--logo-${headerSettings.logo.align}`}>
           <BrandLink site={site} settings={headerSettings} />
@@ -236,11 +243,6 @@ function PublicShell() {
             </nav>
           )}
 
-          <div className="public-header__actions">
-            <NavLink to="/admin" className="public-admin-link">
-              Admin
-            </NavLink>
-          </div>
         </div>
       </header>
 
@@ -276,7 +278,7 @@ function PublicShell() {
             />
           ) : (
             <p className="public-footer__content">
-              {site.footer_text || `© ${new Date().getFullYear()} ${site.name || 'Mi CMS'}`}
+              {site.footer_text || `© ${new Date().getFullYear()} ${site.name || 'ServiCMS'}`}
             </p>
           )}
           {footerBlocks.length > 0 && (

@@ -30,6 +30,7 @@ const NAV = [
     adminOnly: true,
     items: [
       { to: '/admin/appearance', label: 'Apariencia', icon: '◐' },
+      { to: '/admin/site-tools', label: 'Respaldos y plantillas', icon: '⇄' },
       { to: '/admin/users', label: 'Usuarios y permisos', icon: '👥' },
     ],
   },
@@ -72,10 +73,10 @@ export default function AdminLayout() {
     <div className={`admin-shell ${menuOpen ? 'is-menu-open' : ''}`}>
       <aside className="admin-sidebar">
         <Link to="/admin" className="admin-brand" onClick={() => setMenuOpen(false)}>
-          <span className="admin-brand__mark">C</span>
+          <img className="admin-brand__mark" src="/servicms-mark.svg" alt="" />
           <span>
-            <strong>CMS</strong>
-            <small>Panel de control</small>
+            <strong>ServiCMS</strong>
+            <small>Open-source CMS</small>
           </span>
         </Link>
 

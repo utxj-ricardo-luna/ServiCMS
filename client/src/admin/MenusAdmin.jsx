@@ -326,6 +326,18 @@ function MenuDesignSettings({ settings, items = [], location, onChange }) {
               <option value="right">Derecha</option>
             </select>
           </Field>
+          <Field label="Formato del texto de las opciones">
+            <select
+              className="input"
+              value={settings.textTransform ?? 'none'}
+              onChange={(event) => patch({ textTransform: event.target.value })}
+            >
+              <option value="none">Como se escribió</option>
+              <option value="uppercase">MAYÚSCULAS</option>
+              <option value="lowercase">minúsculas</option>
+              <option value="capitalize">Inicial en mayúscula</option>
+            </select>
+          </Field>
           {location === 'sidebar' && (
             <Field label="Ubicación de la barra lateral">
               <select
@@ -339,6 +351,13 @@ function MenuDesignSettings({ settings, items = [], location, onChange }) {
             </Field>
           )}
         </div>
+        {location === 'header' && (
+          <Switch
+            checked={settings.floating !== false}
+            onChange={(floating) => patch({ floating })}
+            label="Menú flotante sobre la landing"
+          />
+        )}
 
         <h4 className="inspector__section-title">Logotipo de la barra</h4>
         <Field label="Imagen del logotipo" help="Si no eliges una imagen, se usará el logotipo o el nombre del sitio.">

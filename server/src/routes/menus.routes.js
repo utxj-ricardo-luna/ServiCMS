@@ -12,10 +12,11 @@ router.use(authenticate);
 
 const LOCATIONS = new Set(['header', 'sidebar', 'footer']);
 const ALIGNMENTS = new Set(['left', 'center', 'right']);
+const TEXT_TRANSFORMS = new Set(['none', 'uppercase', 'lowercase', 'capitalize']);
 const MAX_DEPTH = 8;
 const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
-function normalizeItems(items, depth = 0) {
+export function normalizeItems(items, depth = 0) {
   if (!Array.isArray(items) || depth > MAX_DEPTH) return [];
   return items.slice(0, 80).map((item) => {
     const type = item?.type === 'page' ? 'page' : 'url';
@@ -66,7 +67,7 @@ function normalizeLogoHref(value) {
   return normalizeAssetUrl(raw);
 }
 
-function normalizeMenuSettings(input) {
+export function normalizeMenuSettings(input) {
   const source = input && typeof input === 'object' ? input : {};
   const logo = source.logo && typeof source.logo === 'object' ? source.logo : {};
   const styles = source.styles && typeof source.styles === 'object' ? source.styles : {};
@@ -75,6 +76,8 @@ function normalizeMenuSettings(input) {
 
   return {
     align: ALIGNMENTS.has(source.align) ? source.align : 'left',
+    textTransform: TEXT_TRANSFORMS.has(source.textTransform) ? source.textTransform : 'none',
+    floating: source.floating !== false,
     sidebarPosition: source.sidebarPosition === 'right' ? 'right' : 'left',
     logo: {
       url: normalizeAssetUrl(logo.url),

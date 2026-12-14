@@ -55,5 +55,10 @@ export function imageWidthStyle(props = {}) {
     const width = Number.isFinite(parsedWidth) ? Math.min(100, Math.max(10, Math.round(parsedWidth))) : 100;
     return { width: `${width}%`, maxWidth };
   }
+  if (props.widthMode === 'pixels') {
+    const parsedWidth = Number(props.widthPx);
+    const width = Number.isFinite(parsedWidth) ? Math.min(3000, Math.max(1, Math.round(parsedWidth))) : 800;
+    return { width: `${width}px`, maxWidth };
+  }
   return { width: 'auto', maxWidth };
 }

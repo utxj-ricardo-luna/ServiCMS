@@ -37,9 +37,9 @@ export default function Login() {
 
         <div className="login-card">
           <div className="login-brand">
-            <span className="login-brand__mark">C</span>
+            <img className="login-brand__mark" src="/servicms-mark.svg" alt="" />
             <div>
-              <h1>CMS Admin</h1>
+              <h1>ServiCMS</h1>
               <p>Accede al panel de administración</p>
             </div>
           </div>
@@ -79,17 +79,12 @@ export default function Login() {
             </button>
           </form>
 
-          {import.meta.env.DEV && (
-            <p className="login-dev-hint">
-              Seed local: <code>admin@example.com</code> / <code>Admin123!</code>
-            </p>
-          )}
         </div>
       </div>
 
       <div className="login-art" aria-hidden="true">
         <div className="login-art__content">
-          <p className="login-art__eyebrow">PERN Stack CMS</p>
+          <p className="login-art__eyebrow">ServiCMS · PERN</p>
           <h2>Contenido administrable, diseño sin límites.</h2>
           <p>Page Builder drag & drop, biblioteca local de medios, formularios y menús dinámicos.</p>
           <ul>
