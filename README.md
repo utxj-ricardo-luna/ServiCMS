@@ -1,3 +1,6 @@
+[![Donar con PayPal](https://img.shields.io)](https://www.paypal.com/donate/?hosted_button_id=RLSRFBKVAGB62)
+
+
 # ServiCMS
 
 **ServiCMS** es un CMS moderno, extensible y preparado para integraciones **AI-Native**, construido con **Node.js, Express, PostgreSQL y React (Vite)**. Fue creado y es mantenido por **Soporte Servitec**, con dirección fundadora de **Ricardo Luna Santos**. Incluye un sitio público, panel de administración, constructores visuales, biblioteca de medios y formularios.
