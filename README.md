@@ -2,6 +2,10 @@
 
 **Idiomas:** Español | [English](./README.en.md)
 
+[!IMPORTANT]
+Repositorio Espejo (Mirror): Esta es una copia de solo lectura sincronizada automáticamente desde nuestro repositorio principal.
+Para reportar errores (Issues), sugerir mejoras o enviar Pull Requests, por favor dirígete al repositorio original en Forgejo (https://git.soporte-servitec.com/rlunas/ServiCMS)). Las contribuciones enviadas directamente a este espejo no podrán ser integradas.
+
 # ServiCMS
 
 **ServiCMS** es un CMS moderno, extensible y preparado para integraciones **AI-Native**, construido con **Node.js, Express, PostgreSQL y React (Vite)**. Fue creado y es mantenido por **Soporte Servitec**, con dirección fundadora de **Ricardo Luna Santos**. Incluye un sitio público, panel de administración, constructores visuales, biblioteca de medios y formularios.

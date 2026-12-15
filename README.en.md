@@ -2,6 +2,10 @@
 
 **Languages:** [Español](./README.md) | English
 
+<IMPORTANT]
+<rror Repository: This is a read-only mirror automatically synchronized from our primary repository.
+< report bugs (Issues), suggest features, or submit Pull Requests, please visit the original repository on Forgejo (https://git.soporte-servitec.com/rlunas/ServiCMS). Contributions submitted directly to this mirror cannot be merged.
+
 # ServiCMS
 
 **ServiCMS** is a modern, extensible, AI-native-ready CMS built with **Node.js, Express, PostgreSQL, and React (Vite)**. It was created and is maintained by **Soporte Servitec**, under the founding leadership of **Ricardo Luna Santos**. It includes a public website, an administration panel, visual builders, a media library, and forms.
