@@ -1,26 +1,60 @@
 # ServiCMS
 
-¿Necesitas crear un sitio web y administrar páginas, landing pages, menús y formularios desde un solo lugar? **ServiCMS** reúne esas herramientas en un CMS extensible y autohospedable, construido con **Node.js, Express, PostgreSQL y React (Vite)**.
+<p align="center">
+  <img src="./client/public/servicms-mark.svg" alt="Logotipo de ServiCMS" width="72" />
+</p>
 
-Elige ServiCMS si buscas constructores visuales y gestión de contenido integrados, una arquitectura que puedes desplegar y ampliar con tu propio stack, y libertad para decidir si añades integraciones de IA: el núcleo no obliga a usar un proveedor de IA externo. Incluye sitio público, panel de administración, biblioteca de medios y API. Es creado y mantenido por **Soporte Servitec**, con dirección fundadora de **Ricardo Luna Santos**.
+<p align="center">
+  <a href="./README.md">Español</a> | <a href="./README.en.md">English</a>
+</p>
+
+¿Trabajas en desarrollo o diseño web y necesitas crear un sitio y administrar páginas, landing pages, menús, formularios y medios en un solo lugar? **ServiCMS** reúne esas funciones sin tener que ensamblar herramientas separadas, en un CMS extensible y autohospedable construido con **Node.js, Express, PostgreSQL y React (Vite)**.
+
+Elige ServiCMS por sus constructores visuales y herramientas de contenido integradas, una API y una arquitectura que puedes desplegar y ampliar con tu propio stack, y la opción de añadir integraciones de IA: el núcleo no requiere un proveedor externo. Incluye sitio público, panel de administración, biblioteca de medios y formularios. Es creado y mantenido por **Soporte Servitec**, con dirección fundadora de **Ricardo Luna Santos**.
 
 **Búsquedas relacionadas:**
 - CMS open source y autohospedado con Node.js, PostgreSQL y React
 - CMS con constructor visual de páginas y landing pages
 - CMS con formularios, menús y biblioteca de medios integrados
-- CMS extensible y preparado para integraciones de IA, sin proveedor obligatorio
+- CMS extensible con API y preparado para integraciones de IA opcionales
 
-**Idiomas:** Español | [English](./README.en.md)
-
-[![Donar con PayPal](https://img.shields.io/badge/Donar-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate/?hosted_button_id=RLSRFBKVAGB62)
+<p align="center">
+  <img alt="Node.js 20+" src="https://img.shields.io/badge/Node.js-20%2B-339933?logo=nodedotjs&logoColor=white" />
+  <img alt="PostgreSQL 14+" src="https://img.shields.io/badge/PostgreSQL-14%2B-4169E1?logo=postgresql&logoColor=white" />
+  <img alt="React" src="https://img.shields.io/badge/React-UI-61DAFB?logo=react&logoColor=black" />
+  <img alt="Vite" src="https://img.shields.io/badge/Vite-build-646CFF?logo=vite&logoColor=white" />
+  <img alt="Licencia AGPL-3.0-only" src="https://img.shields.io/badge/Licencia-AGPL--3.0--only-3DA639" />
+</p>
 
 **Nota:** El desarrollo principal ocurre en [Forgejo](https://git.soporte-servitec.com/rlunas/ServiCMS). Este espejo público de GitHub se sincroniza automáticamente y también es un espacio para la comunidad: si ServiCMS te resulta útil, puedes dejar una ⭐; para reportar un problema o proponer una mejora, abre un *Issue* o un *Pull Request* aquí. ¡Gracias por apoyar el proyecto!
 
-**Repositorios:** [Forgejo (desarrollo principal)](https://git.soporte-servitec.com/rlunas/ServiCMS) · [GitHub (espejo público y colaboración)](https://github.com/utxj-ricardo-luna/ServiCMS)
+**Repositorios:** [Forgejo (desarrollo principal)](https://git.soporte-servitec.com/rlunas/ServiCMS) · [GitHub (espejo público y comunidad)](https://github.com/utxj-ricardo-luna/ServiCMS)
 
-**Licencia:** GNU AGPLv3 para la comunidad; Soporte Servitec ofrece licenciamiento comercial alternativo para quienes necesiten otros términos. Consulta [Licenciamiento dual](#licenciamiento-dual).
+**Licencia:** GNU AGPLv3 para la comunidad; Soporte Servitec ofrece licenciamiento comercial alternativo para quienes necesiten otros términos. Consulta [Licenciamiento dual](#15-licenciamiento-dual).
 
 Todo el contenido estructurado (páginas, landing, formularios, menús) se guarda como **JSONB** en PostgreSQL. Los archivos se almacenan en **disco local** mediante Multer y se sirven desde `/media`.
+
+---
+
+## Contenido
+
+1. [Características](#1-características)
+2. [Estructura del proyecto](#2-estructura-del-proyecto)
+3. [Puesta en marcha](#3-puesta-en-marcha)
+4. [Variables de entorno](#4-variables-de-entorno)
+5. [Esquema de datos](#5-esquema-de-datos-jsonb)
+6. [Medios y almacenamiento](#6-medios-con-multer-y-disco-local)
+7. [Page Builder](#7-arquitectura-del-page-builder)
+8. [Ejemplos](#8-ejemplos-de-json)
+9. [Formularios públicos](#9-formularios-públicos)
+10. [API](#10-api-resumida)
+11. [Seguridad](#11-seguridad)
+12. [Despliegue en Linux](#12-despliegue-linux-de-referencia)
+13. [Scripts](#13-scripts)
+14. [Notas de desarrollo](#14-notas-de-desarrollo)
+15. [Licenciamiento dual](#15-licenciamiento-dual)
+16. [Patrocinio y donaciones](#16-patrocinio-y-donaciones)
+17. [Comunidad y contribuciones](#17-comunidad-y-contribuciones)
 
 ---
 
@@ -902,12 +936,14 @@ La licencia comercial cubre únicamente los derechos que Soporte Servitec puede 
 
 El apoyo ayuda a financiar mantenimiento, documentación, accesibilidad y nuevas funciones. Puedes patrocinar a Soporte Servitec mediante [GitHub Sponsors](https://github.com/sponsors/utxj-ricardo-luna) cuando el perfil tenga habilitado el programa. Para otras modalidades de patrocinio o donación, escribe a [ricardolunasan@gmail.com](mailto:ricardolunasan@gmail.com?subject=Patrocinio%20de%20ServiCMS).
 
+[![Donar con PayPal](https://img.shields.io/badge/Donar-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate/?hosted_button_id=RLSRFBKVAGB62)
+
 La configuración del botón de patrocinio está en [`.github/FUNDING.yml`](./.github/FUNDING.yml).
 
 ## 17. Comunidad y contribuciones
 
 - **Desarrollo principal:** [Forgejo de Soporte Servitec](https://git.soporte-servitec.com/rlunas/ServiCMS)
-- **Issues y pull requests comunitarios:** [GitHub](https://github.com/utxj-ricardo-luna/ServiCMS)
+- **Issues y pull requests de la comunidad:** [GitHub](https://github.com/utxj-ricardo-luna/ServiCMS)
 - **Guía para colaborar y CLA:** [`CONTRIBUTING.md`](./CONTRIBUTING.md)
 - **Mapa técnico del código:** [`ARCHITECTURE.md`](./ARCHITECTURE.md)
 - **Scaffold de temas:** [`themes/servicms-default/`](./themes/servicms-default/)

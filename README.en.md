@@ -1,22 +1,60 @@
-[![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate/?hosted_button_id=RLSRFBKVAGB62)
-
-**Languages:** [Español](./README.md) | English
-
-[!IMPORTANT]
-Mirror Repository: This is a read-only mirror automatically synchronized from our primary repository.
-To report bugs (Issues), suggest features, or submit Pull Requests, please visit the original repository on Forgejo (https://git.soporte-servitec.com/rlunas/ServiCMS). Contributions submitted directly to this mirror cannot be merged.
-
 # ServiCMS
 
-**ServiCMS** is a modern, extensible, AI-native-ready CMS built with **Node.js, Express, PostgreSQL, and React (Vite)**. It was created and is maintained by **Soporte Servitec**, under the founding leadership of **Ricardo Luna Santos**. It includes a public website, an administration panel, visual builders, a media library, and forms.
+<p align="center">
+  <img src="./client/public/servicms-mark.svg" alt="ServiCMS logo" width="72" />
+</p>
 
-The current core does not depend on an AI provider: its API and modular architecture provide a foundation for integrating assistants and automations without requiring external services.
+<p align="center">
+  <a href="./README.md">Español</a> | <a href="./README.en.md">English</a>
+</p>
 
-**Official repositories:** [Forgejo (primary development)](https://git.soporte-servitec.com/rlunas/ServiCMS) · [GitHub (public mirror and collaboration)](https://github.com/utxj-ricardo-luna/ServiCMS)
+Are you a web developer or designer looking to build and manage pages, landing pages, menus, forms, and media in one place? **ServiCMS** brings these capabilities together without stitching together separate tools, in an extensible, self-hosted CMS built with **Node.js, Express, PostgreSQL, and React (Vite)**.
+
+Choose ServiCMS for its built-in visual builders and content tools, an API and architecture you can deploy and extend on your own stack, and optional AI integrations: the core does not require an external provider. It includes a public website, an administration panel, a media library, and forms. Created and maintained by **Soporte Servitec**, founded by **Ricardo Luna Santos**.
+
+**Related searches:**
+- Open-source, self-hosted CMS with Node.js, PostgreSQL, and React
+- CMS with visual page and landing-page builders
+- CMS with built-in forms, menus, and media library
+- Extensible CMS with an API and optional AI integrations
+
+<p align="center">
+  <img alt="Node.js 20+" src="https://img.shields.io/badge/Node.js-20%2B-339933?logo=nodedotjs&logoColor=white" />
+  <img alt="PostgreSQL 14+" src="https://img.shields.io/badge/PostgreSQL-14%2B-4169E1?logo=postgresql&logoColor=white" />
+  <img alt="React" src="https://img.shields.io/badge/React-UI-61DAFB?logo=react&logoColor=black" />
+  <img alt="Vite" src="https://img.shields.io/badge/Vite-build-646CFF?logo=vite&logoColor=white" />
+  <img alt="AGPL-3.0-only license" src="https://img.shields.io/badge/License-AGPL--3.0--only-3DA639" />
+</p>
+
+**Note:** Primary development takes place on [Forgejo](https://git.soporte-servitec.com/rlunas/ServiCMS). This public GitHub mirror is synchronized automatically and is also a community space: if ServiCMS is useful to you, leave a ⭐; to report a problem or suggest an improvement, open an *Issue* or *Pull Request* here. Thanks for supporting the project!
+
+**Repositories:** [Forgejo (primary development)](https://git.soporte-servitec.com/rlunas/ServiCMS) · [GitHub (public mirror and community)](https://github.com/utxj-ricardo-luna/ServiCMS)
 
 **License:** GNU AGPLv3 for the community; Soporte Servitec offers alternative commercial licensing for those who need different terms. See [Dual licensing](#15-dual-licensing).
 
 All structured content (pages, landing pages, forms, and menus) is stored as **JSONB** in PostgreSQL. Files are stored on the **local disk** using Multer and served from `/media`.
+
+---
+
+## Contents
+
+1. [Features](#1-features)
+2. [Project structure](#2-project-structure)
+3. [Getting started](#3-getting-started)
+4. [Environment variables](#4-environment-variables)
+5. [Data schema](#5-data-schema-jsonb)
+6. [Media and storage](#6-media-with-multer-and-local-storage)
+7. [Page Builder](#7-page-builder-architecture)
+8. [Examples](#8-json-examples)
+9. [Public forms](#9-public-forms)
+10. [API](#10-api-overview)
+11. [Security](#11-security)
+12. [Linux deployment](#12-linux-deployment-reference)
+13. [Scripts](#13-scripts)
+14. [Development notes](#14-development-notes)
+15. [Dual licensing](#15-dual-licensing)
+16. [Sponsorship and donations](#16-sponsorship-and-donations)
+17. [Community and contributions](#17-community-and-contributions)
 
 ---
 
@@ -897,6 +935,8 @@ The commercial license covers only rights that Soporte Servitec is authorized to
 ## 16. Sponsorship and donations
 
 Support helps fund maintenance, documentation, accessibility, and new features. You can sponsor Soporte Servitec through [GitHub Sponsors](https://github.com/sponsors/utxj-ricardo-luna) when the profile has the program enabled. For other sponsorship or donation options, contact [ricardolunasan@gmail.com](mailto:ricardolunasan@gmail.com?subject=ServiCMS%20sponsorship).
+
+[![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate/?hosted_button_id=RLSRFBKVAGB62)
 
 The sponsorship button is configured in [`.github/FUNDING.yml`](./.github/FUNDING.yml).
 
