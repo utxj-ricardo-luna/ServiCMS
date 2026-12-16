@@ -2,7 +2,7 @@
 
 **Languages:** [Español](./README.md) | English
 
-<IMPORTANT]
+[!IMPORTANT]
 Mirror Repository: This is a read-only mirror automatically synchronized from our primary repository.
 To report bugs (Issues), suggest features, or submit Pull Requests, please visit the original repository on Forgejo (https://git.soporte-servitec.com/rlunas/ServiCMS). Contributions submitted directly to this mirror cannot be merged.
 

@@ -1,18 +1,22 @@
-[![Donar con PayPal](https://img.shields.io/badge/Donar-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate/?hosted_button_id=RLSRFBKVAGB62)
+# ServiCMS
+
+¿Necesitas crear un sitio web y administrar páginas, landing pages, menús y formularios desde un solo lugar? **ServiCMS** reúne esas herramientas en un CMS extensible y autohospedable, construido con **Node.js, Express, PostgreSQL y React (Vite)**.
+
+Elige ServiCMS si buscas constructores visuales y gestión de contenido integrados, una arquitectura que puedes desplegar y ampliar con tu propio stack, y libertad para decidir si añades integraciones de IA: el núcleo no obliga a usar un proveedor de IA externo. Incluye sitio público, panel de administración, biblioteca de medios y API. Es creado y mantenido por **Soporte Servitec**, con dirección fundadora de **Ricardo Luna Santos**.
+
+**Búsquedas relacionadas:**
+- CMS open source y autohospedado con Node.js, PostgreSQL y React
+- CMS con constructor visual de páginas y landing pages
+- CMS con formularios, menús y biblioteca de medios integrados
+- CMS extensible y preparado para integraciones de IA, sin proveedor obligatorio
 
 **Idiomas:** Español | [English](./README.en.md)
 
-[!IMPORTANT]
-Repositorio Espejo (Mirror): Esta es una copia de solo lectura sincronizada automáticamente desde nuestro repositorio principal.
-Para reportar errores (Issues), sugerir mejoras o enviar Pull Requests, por favor dirígete al repositorio original en Forgejo (https://git.soporte-servitec.com/rlunas/ServiCMS)). Las contribuciones enviadas directamente a este espejo no podrán ser integradas.
+[![Donar con PayPal](https://img.shields.io/badge/Donar-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate/?hosted_button_id=RLSRFBKVAGB62)
 
-# ServiCMS
+**Nota:** El desarrollo principal ocurre en [Forgejo](https://git.soporte-servitec.com/rlunas/ServiCMS). Este espejo público de GitHub se sincroniza automáticamente y también es un espacio para la comunidad: si ServiCMS te resulta útil, puedes dejar una ⭐; para reportar un problema o proponer una mejora, abre un *Issue* o un *Pull Request* aquí. ¡Gracias por apoyar el proyecto!
 
-**ServiCMS** es un CMS moderno, extensible y preparado para integraciones **AI-Native**, construido con **Node.js, Express, PostgreSQL y React (Vite)**. Fue creado y es mantenido por **Soporte Servitec**, con dirección fundadora de **Ricardo Luna Santos**. Incluye un sitio público, panel de administración, constructores visuales, biblioteca de medios y formularios.
-
-El núcleo actual no depende de un proveedor de IA: su API y arquitectura modular sirven como base para integrar asistentes y automatizaciones sin imponer servicios externos.
-
-**Repositorios oficiales:** [Forgejo (desarrollo principal)](https://git.soporte-servitec.com/rlunas/ServiCMS) · [GitHub (espejo público y colaboración)](https://github.com/utxj-ricardo-luna/ServiCMS)
+**Repositorios:** [Forgejo (desarrollo principal)](https://git.soporte-servitec.com/rlunas/ServiCMS) · [GitHub (espejo público y colaboración)](https://github.com/utxj-ricardo-luna/ServiCMS)
 
 **Licencia:** GNU AGPLv3 para la comunidad; Soporte Servitec ofrece licenciamiento comercial alternativo para quienes necesiten otros términos. Consulta [Licenciamiento dual](#licenciamiento-dual).
 
